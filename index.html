@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi rincón">
+<title>Mi rincón · DEMO</title>
+<style>
+  :root{
+    --arena:#efe1c6; --crema:#f8efdf; --tinta:#33281f; --suave:#6f5f52;
+    --teja:#c4623a; --salvia:#4f8a6a; --miel:#d29a35; --mar:#2f8fa6; --mar2:#5fc0cf;
+    --cristal:rgba(255,252,246,.42); --borde:rgba(255,255,255,.75);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{color:var(--tinta);font:20px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--arena);overflow-x:hidden}
+  /* ---------- Fondo: cielo crema, MAR y ARENA (se ve a través del cristal) ---------- */
+  .escena{position:fixed;inset:0;z-index:-1;overflow:hidden;
+    background:linear-gradient(180deg,#fbf3e3 0%,#f6e6c9 30%,#e9d7b4 31.5%,transparent 32%)}
+  .escena .sol{position:absolute;top:7%;right:14%;width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle,#fff6d8 0%,#ffe2a1 45%,rgba(255,214,140,0) 70%)}
+  .escena .mar{position:absolute;left:0;right:0;top:30%;height:34%;
+    background:linear-gradient(180deg,#9fd7dc 0%,#5fb8c7 35%,#2f8fa6 75%,#3aa1ad 100%)}
+  .escena .mar::before{content:"";position:absolute;inset:0;opacity:.55;
+    background:repeating-linear-gradient(176deg,rgba(255,255,255,.0) 0 22px,rgba(255,255,255,.35) 23px 25px,rgba(255,255,255,0) 26px 46px)}
+  .escena .ola{position:absolute;left:-5%;right:-5%;top:61%;height:60px}
+  .escena .arena{position:absolute;left:0;right:0;top:63%;bottom:0;
+    background:radial-gradient(ellipse at 30% 10%,#f6e7c8 0%,#ecd6ad 40%,#e1c495 100%)}
+  .escena .arena::after{content:"";position:absolute;inset:0;opacity:.35;
+    background-image:radial-gradient(#c9a56f 1px,transparent 1.3px);background-size:9px 9px}
+  /* ---------- Cristal en 3D ---------- */
+  .cristal{position:relative;background:var(--cristal);
+    -webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
+    border:1.5px solid var(--borde);border-radius:26px;
+    box-shadow:0 24px 46px -18px rgba(70,45,15,.38),0 6px 14px rgba(70,45,15,.10),
+               inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -10px 24px rgba(255,255,255,.18);
+    transform:perspective(1400px) rotateX(2deg);transition:transform .25s}
+  .cristal::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(135deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%)}
+  .cristal>*{position:relative;z-index:1}
+  .cristal:hover{transform:perspective(1400px) rotateX(0deg) translateY(-3px)}
+  .aviso-prueba{text-align:center;font-size:14px;color:var(--suave);padding:6px;background:rgba(255,248,236,.7)}
+  /* ---------- Cabecera ---------- */
+  .marco{max-width:1360px;margin:0 auto;padding:22px 30px 50px}
+  header.cab{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 28px;margin-bottom:24px}
+  h1{font-size:42px;margin:0;letter-spacing:-.5px}
+  .fecha{font-size:21px;color:var(--suave)}
+  .tiempo{font-size:19px;color:var(--suave);text-align:right}
+  .tiempo b{display:block;font-size:32px;color:var(--tinta)}
+  /* ---------- Rejilla del ordenador ---------- */
+  .rejilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start}
+  .panel{padding:22px 24px;min-width:0}
+  .panel.ancho{grid-column:span 2}
+  .panel h2{font-size:25px;margin:0 0 14px;display:flex;align-items:center;gap:12px}
+  .icono{width:46px;height:46px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;font-size:25px;
+    background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(70,45,15,.12)}
+  .pista{font-size:15px;color:var(--suave);margin-top:10px}
+  .etq{font-size:12px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:8px;background:rgba(79,138,106,.16);color:#2f6b4c;margin-left:6px;vertical-align:middle}
+  .etq.ojo{background:rgba(196,98,58,.16);color:#9a4425}
+  .boton{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:13px 20px;font:600 19px "Segoe UI",system-ui,sans-serif;cursor:pointer;text-decoration:none;
+    box-shadow:0 6px 14px -4px rgba(60,40,15,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+  .b-teja{background:linear-gradient(180deg,#d6744b,#b8552f);color:#fff}
+  .b-salvia{background:linear-gradient(180deg,#5e9c7a,#437a5c);color:#fff}
+  .b-mar{background:linear-gradient(180deg,#45a7bb,#2a8197);color:#fff}
+  .b-miel{background:linear-gradient(180deg,#e2ae4f,#c98f2a);color:#33281f}
+  .b-cristal{background:rgba(255,255,255,.6);color:var(--tinta);border:1px solid rgba(255,255,255,.9)}
+  .fila{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+  /* Citas */
+  .dia{font-size:15px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:1px;margin:12px 0 2px}
+  .cita{display:flex;gap:16px;align-items:center;padding:10px 0;border-top:1px solid rgba(120,90,60,.15)}
+  .hora{min-width:84px;font-size:24px;font-weight:700;color:var(--salvia)}
+  .cita small{display:block;color:var(--suave);font-size:16px}
+  /* Asistente */
+  .charla{display:flex;flex-direction:column;gap:10px;margin:4px 0 14px}
+  .burbuja{max-width:88%;padding:12px 16px;border-radius:20px;font-size:19px}
+  .ella{align-self:flex-end;background:rgba(246,214,196,.85);border-bottom-right-radius:6px}
+  .asis{align-self:flex-start;background:rgba(255,255,255,.75);border-bottom-left-radius:6px}
+  .asis b{color:var(--salvia)}
+  .microzona{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .micro{width:118px;height:118px;border-radius:50%;border:0;cursor:pointer;color:#fff;font-size:50px;flex:0 0 auto;text-decoration:none;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#f09a72,#c4623a 60%,#9b4423);
+    box-shadow:0 0 0 10px rgba(196,98,58,.15),0 0 0 22px rgba(196,98,58,.07),0 18px 30px -8px rgba(120,50,20,.55),inset 0 2px 0 rgba(255,255,255,.5)}
+  .microtexto b{display:block;font-size:24px}
+  .microtexto span{color:var(--suave);font-size:16px}
+  /* Gastos */
+  .total{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}.total b{font-size:38px}.total span{color:var(--suave);font-size:17px}
+  .barra{display:grid;grid-template-columns:90px 1fr 86px;align-items:center;gap:10px;font-size:17px;margin:5px 0}
+  .barra i{display:block;height:13px;border-radius:7px;background:linear-gradient(90deg,#e2ae4f,#c98f2a)}
+  .barra em{font-style:normal;text-align:right;font-weight:600}
+  .recibo{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(120,90,60,.15);font-size:18px}
+  .recibo small{color:var(--suave);font-size:15px;margin-left:8px}
+  /* Avisos */
+  .aviso{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(120,90,60,.15);font-size:18px}
+  .aviso .cuando{min-width:118px;font-weight:700;color:#2a6f86;font-size:16px}
+  .interruptor{margin-left:auto;width:56px;height:31px;border-radius:16px;background:var(--salvia);position:relative;flex:0 0 auto;cursor:pointer}
+  .interruptor::after{content:"";position:absolute;top:4px;right:4px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .interruptor.off{background:#cdbfae}.interruptor.off::after{right:auto;left:4px}
+  /* Noticias */
+  .pest-noti{display:flex;gap:8px;margin-bottom:8px}
+  .pest-noti button{border:0;border-radius:12px;padding:8px 16px;font:600 17px "Segoe UI",sans-serif;cursor:pointer;background:rgba(255,255,255,.55);color:var(--tinta)}
+  .pest-noti button.act{background:var(--mar);color:#fff}
+  .noti{display:flex;gap:14px;align-items:flex-start;padding:10px 4px;border-top:1px solid rgba(120,90,60,.15);text-decoration:none;color:inherit;border-radius:10px}
+  .noti:hover{background:rgba(255,255,255,.4)}
+  .noti .fuente{min-width:96px;font-size:14px;font-weight:700;color:#2a6f86;padding-top:3px}
+  .noti span{font-size:18px}.noti small{display:block;color:var(--suave);font-size:14px}
+  /* Metrónomo */
+  .bpm{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 8px}
+  .bpm b{font-size:64px;line-height:1;min-width:130px;text-align:center}
+  .bpm small{display:block;font-size:15px;color:var(--suave);text-align:center}
+  .redondo{width:58px;height:58px;border-radius:50%;border:0;font-size:30px;cursor:pointer;background:rgba(255,255,255,.7);box-shadow:0 5px 12px -4px rgba(60,40,15,.4),inset 0 1px 0 #fff;color:var(--tinta)}
+  input[type=range]{width:100%;accent-color:var(--mar);height:28px}
+  .golpes{display:flex;justify-content:center;gap:12px;margin:12px 0}
+  .golpe{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.6);border:2px solid rgba(47,143,166,.4);transition:transform .06s}
+  .golpe.on{background:var(--mar);transform:scale(1.25)}
+  .golpe.on.fuerte{background:var(--teja)}
+  .ajustes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+  .ajustes label{font-size:15px;color:var(--suave)}
+  .ajustes select{width:100%;font:18px "Segoe UI",sans-serif;padding:9px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.7);color:var(--tinta)}
+  .empezar{width:100%;justify-content:center;font-size:22px;padding:16px}
+  /* Estudio e Imágenes */
+  .app{display:flex;gap:14px;align-items:center;padding:12px;border-radius:18px;background:rgba(255,255,255,.45);margin-bottom:10px;text-decoration:none;color:inherit;border:1px solid rgba(255,255,255,.8)}
+  .app:hover{background:rgba(255,255,255,.7)}
+  .app .logo{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:28px;flex:0 0 auto;color:#fff}
+  .app b{display:block;font-size:19px}.app small{display:block;color:var(--suave);font-size:14.5px;line-height:1.35}
+  .app .ir{margin-left:auto;font-size:22px;color:var(--suave)}
+  .pie{margin-top:24px;text-align:center;color:var(--suave);font-size:15px}
+  /* ---------- Inicio y barra de pestañas (solo móvil) ---------- */
+  .inicio,.barra-pest{display:none}
+  /* ================= MÓVIL ================= */
+  @media (max-width:760px){
+    body{font-size:18px}
+    .marco{padding:12px 14px 120px}
+    header.cab{display:none}
+    .rejilla{display:block}
+    .panel{display:none;margin-bottom:16px}
+    .panel.ancho{grid-column:auto}
+    body[data-pest="inicio"] .inicio{display:block}
+    body:not([data-pest="inicio"]) .panel.ver{display:block}
+    .cristal{transform:none}.cristal:hover{transform:none}
+    .inicio{padding-top:6px}
+    .hola{font-size:30px;font-weight:700;margin:10px 4px 14px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+    .ventanita{padding:18px 18px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+    .ventanita .f{font-size:19px;font-weight:600}
+    .ventanita .t{font-size:30px;font-weight:700;text-align:right}
+    .ventanita .t small{display:block;font-size:13px;font-weight:400;color:var(--suave)}
+    .ventanita .hablar{grid-column:1 / -1;margin-top:8px;display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;border-radius:18px;padding:12px 16px;
+      background:linear-gradient(180deg,#d6744b,#b8552f);box-shadow:0 8px 16px -6px rgba(120,50,20,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+    .ventanita .hablar span{font-size:30px}.ventanita .hablar b{font-size:19px}
+    .proxima{margin-top:14px;padding:14px 18px;font-size:17px}
+    .proxima b{color:var(--salvia)}
+    .rejilla-ini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+    .rejilla-ini button{border:0;background:rgba(255,252,246,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.8);border-radius:20px;padding:12px 4px;
+      font:600 13px "Segoe UI",sans-serif;color:var(--tinta);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 8px 16px -8px rgba(70,45,15,.4)}
+    .rejilla-ini button span{font-size:28px}
+    .barra-pest{display:flex;position:fixed;left:8px;right:8px;bottom:8px;z-index:5;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px;
+      overflow-x:auto;scrollbar-width:none;border-radius:24px;transform:none}
+    .barra-pest::-webkit-scrollbar{display:none}
+    .barra-pest button{flex:0 0 auto;min-width:66px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px;
+      font:600 11.5px "Segoe UI",sans-serif;color:var(--suave);cursor:pointer;border-radius:16px}
+    .barra-pest button span{font-size:24px}
+    .barra-pest button.act{background:rgba(255,255,255,.75);color:var(--teja)}
+    .panel h2{font-size:24px}
+    .micro{width:104px;height:104px;font-size:44px}
+    .barra{grid-template-columns:78px 1fr 80px}
+    .bpm b{font-size:58px}
+  }
+</style>
+</head>
+<body data-pest="inicio">
+<div class="escena" aria-hidden="true">
+  <div class="sol"></div><div class="mar"></div>
+  <svg class="ola" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q 75 8 150 26 T 300 26 T 450 26 T 600 26 T 750 26 T 900 26 T 1050 26 T 1200 26 V60 H0Z" fill="#fff" opacity=".75"/><path d="M0 40 Q 100 22 200 38 T 400 38 T 600 38 T 800 38 T 1000 38 T 1200 38 V60 H0Z" fill="#f3e3c3"/></svg>
+  <div class="arena"></div>
+</div>
+<div class="aviso-prueba">DEMO · todos los datos son INVENTADOS · no está conectada a nada · dinos qué cambiarías</div>
+
+<div class="marco">
+  <!-- Cabecera del ordenador -->
+  <header class="cab cristal">
+    <div><h1>Buenos días</h1><div class="fecha hoyTexto">Sábado, 5 de diciembre</div></div>
+    <a class="boton b-teja" href="https://gemini.google.com/app" target="_blank" rel="noopener">🎤 Hablar con mi asistente</a>
+    <div class="tiempo">En casa<b>☀️ 17°</b>soleado por la tarde</div>
+  </header>
+
+  <!-- Inicio (móvil): ventanita pequeña -->
+  <section class="inicio">
+    <div class="hola">Buenos días</div>
+    <div class="ventanita cristal">
+      <div class="f hoyTexto">Sábado, 5 de diciembre</div>
+      <div class="t">☀️ 17°<small>soleado</small></div>
+      <a class="hablar enlace-voz" href="https://gemini.google.com/app" target="_blank" rel="noopener"><span>🎤</span><b>Hablar con mi asistente</b></a>
+    </div>
+    <div class="proxima cristal">Próxima cita: <b>hoy 13:30</b> · Comida con Lucía</div>
+    <div class="rejilla-ini" id="rejillaIni"></div>
+  </section>
+
+  <div class="rejilla">
+    <!-- Asistente -->
+    <section class="panel cristal ancho" data-pest="asistente" data-ico="🎤" data-nom="Asistente">
+      <h2><span class="icono">💬</span>Mi asistente <span class="etq">Gemini, gratis</span></h2>
+      <div class="microzona">
+        <a class="micro enlace-voz" href="https://gemini.google.com/app" target="_blank" rel="noopener" aria-label="Hablar con mi asistente">🎤</a>
+        <div class="microtexto"><b>Pulsa y habla</b><span>Te contesta al momento, con voz (Gemini Live). Puedes cortarle cuando quieras.</span></div>
+      </div>
+      <div class="charla" style="margin-top:16px">
+        <div class="burbuja ella">«Apúntame el dentista el martes a las cinco.»</div>
+        <div class="burbuja asis">Hecho: <b>martes 17:00, dentista</b>, en tu calendario. ¿Te aviso una hora antes?</div>
+        <div class="burbuja ella">«Sí. Y apúntame comprar pan.»</div>
+        <div class="burbuja asis">Aviso puesto a las <b>16:00</b> y «comprar pan» en tu lista.</div>
+      </div>
+      <div class="fila"><a class="boton b-cristal" href="https://gemini.google.com/app" target="_blank" rel="noopener">⌨️ Escribirle</a><a class="boton b-cristal" href="https://calendar.google.com" target="_blank" rel="noopener">📅 Abrir el calendario</a></div>
+      <div class="pista">En el iPhone el botón grande abre directamente la conversación por voz (un atajo del iPhone). En el ordenador abre Gemini.</div>
+    </section>
+
+    <!-- Citas -->
+    <section class="panel cristal" data-pest="citas" data-ico="📅" data-nom="Mis citas">
+      <h2><span class="icono">📅</span>Mis citas</h2>
+      <div class="dia">Hoy</div>
+      <div class="cita"><div class="hora">13:30</div><div>Comida con Lucía<small>En casa de Lucía</small></div></div>
+      <div class="dia">Lunes</div>
+      <div class="cita"><div class="hora">09:15</div><div>Análisis de sangre<small>En ayunas</small></div></div>
+      <div class="dia">Martes</div>
+      <div class="cita"><div class="hora">17:00</div><div>Dentista<small>Revisión</small></div></div>
+      <div class="cita"><div class="hora">19:30</div><div>Clase de guitarra<small>Llevar la púa nueva</small></div></div>
+      <div class="fila"><a class="boton b-salvia" href="https://calendar.google.com" target="_blank" rel="noopener">+ Añadir</a><a class="boton b-cristal" href="https://calendar.google.com" target="_blank" rel="noopener">Ver la semana</a></div>
+    </section>
+
+    <!-- Recibos y gastos -->
+    <section class="panel cristal" data-pest="gastos" data-ico="🧾" data-nom="Recibos">
+      <h2><span class="icono">🧾</span>Recibos y gastos</h2>
+      <div class="total"><b>318,55 €</b><span>en diciembre</span></div>
+      <div class="barra"><span>Casa</span><i style="width:100%"></i><em>142,30 €</em></div>
+      <div class="barra"><span>Comida</span><i style="width:66%"></i><em>94,10 €</em></div>
+      <div class="barra"><span>Salud</span><i style="width:30%"></i><em>42,15 €</em></div>
+      <div class="barra"><span>Otros</span><i style="width:28%"></i><em>40,00 €</em></div>
+      <div class="recibo"><span>Farmacia<small>hoy</small></span><b>12,40 €</b></div>
+      <div class="recibo"><span>Supermercado<small>ayer</small></span><b>38,65 €</b></div>
+      <div class="recibo"><span>Luz<small>1 dic</small></span><b>64,80 €</b></div>
+      <div class="fila"><a class="boton b-miel" href="https://gemini.google.com/app" target="_blank" rel="noopener">📷 Pasar la captura del banco a mi asistente</a></div>
+      <div class="pista">Una vez al mes: captura de los movimientos en la app del banco, recórtala (solo fecha, tienda e importe) y pídele «hazme la tabla de mis gastos y el total». Mira que el total sea igual que en el banco. El banco nunca se conecta y nunca des claves ni códigos.</div>
+    </section>
+
+    <!-- Avisos -->
+    <section class="panel cristal" data-pest="avisos" data-ico="🔔" data-nom="Avisos">
+      <h2><span class="icono">🔔</span>Avisos en mi iPhone</h2>
+      <div class="aviso"><span class="cuando">Hoy 12:30</span><span>Comida con Lucía</span><span class="interruptor"></span></div>
+      <div class="aviso"><span class="cuando">Domingo 20:00</span><span>Análisis: en ayunas</span><span class="interruptor"></span></div>
+      <div class="aviso"><span class="cuando">Martes 16:00</span><span>Dentista a las 17:00</span><span class="interruptor"></span></div>
+      <div class="aviso"><span class="cuando">Cada día 9:00</span><span>Regar las plantas</span><span class="interruptor off"></span></div>
+      <div class="pista">Llegan al iPhone aunque el ordenador esté apagado.</div>
+    </section>
+
+    <!-- Noticias -->
+    <section class="panel cristal" data-pest="noticias" data-ico="📰" data-nom="Noticias">
+      <h2><span class="icono">📰</span>Noticias</h2>
+      <div class="pest-noti"><button class="act" data-n="es">España</button><button data-n="mundo">Mundo</button></div>
+      <div id="listaNoti"></div>
+      <div class="pista">Titulares de EJEMPLO. Al pulsar uno se abre la web del periódico.</div>
+    </section>
+
+    <!-- Metrónomo -->
+    <section class="panel cristal" data-pest="metronomo" data-ico="🎵" data-nom="Metrónomo">
+      <h2><span class="icono">🎵</span>Metrónomo <span class="etq">funciona</span></h2>
+      <div class="bpm"><button class="redondo" id="menos" aria-label="Más lento">−</button><div><b id="bpmNum">90</b><small id="bpmNom">Andante</small></div><button class="redondo" id="mas" aria-label="Más rápido">+</button></div>
+      <input type="range" id="bpmBar" min="40" max="208" value="90" aria-label="Velocidad">
+      <div class="golpes" id="golpes"></div>
+      <div class="ajustes">
+        <div><label for="compas">Compás</label><select id="compas"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option><option value="6">6/8</option></select></div>
+        <div><label for="sonido">Sonido</label><select id="sonido"><option value="clic">Clic</option><option value="madera">Madera</option><option value="campana">Campanita</option></select></div>
+      </div>
+      <div class="fila"><button class="boton b-mar empezar" id="empezar">▶ Empezar</button></div>
+      <div class="fila" style="justify-content:center"><button class="boton b-cristal" id="tap">👆 Marcar el ritmo con el dedo</button></div>
+    </section>
+
+    <!-- Estudio -->
+    <section class="panel cristal" data-pest="estudio" data-ico="🎸" data-nom="Estudio">
+      <h2><span class="icono">🎸</span>Estudio de música</h2>
+      <a class="app" href="https://apps.apple.com/es/app/id6502656704" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#7c5ce0,#c56bd6)">📸</span><div><b>Mozart IA (de Scate)</b><small>Convierte una FOTO o un texto en una canción con letra. App del iPhone.</small></div><span class="ir">›</span></a>
+      <a class="app" href="https://www.getmozart.ai" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#1f2a44,#4b6cb7)">🎚️</span><div><b>Mozart AI Music Studio (de Arthos)</b><small>Estudio en el NAVEGADOR (ordenador) y app; la IA ayuda a componer y producir.</small></div><span class="ir">›</span></a>
+      <a class="app" href="https://suno.com" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#222,#666)">🎤</span><div><b>Suno</b><small>Canciones enteras con IA. Gratis: unas 10 canciones al día, solo uso personal.</small></div><span class="ir">›</span></a>
+      <a class="app" href="https://www.bandlab.com" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#e2384d,#f07a3a)">🥁</span><div><b>BandLab</b><small>Gratis, iPhone y web. Ritmos, grabar la guitarra e ideas con IA (SongStarter).</small></div><span class="ir">›</span></a>
+      <div class="pista">Solo botones: cada app se abre aparte. Nada se instala desde aquí.</div>
+    </section>
+
+    <!-- Imágenes -->
+    <section class="panel cristal" data-pest="imagenes" data-ico="🖼️" data-nom="Imágenes">
+      <h2><span class="icono">🖼️</span>Fotos y vídeos con IA</h2>
+      <a class="app" href="https://gemini.google.com/app" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#4285f4,#9b72cb)">✨</span><div><b>Gemini</b><small>Crea y retoca fotos gratis. Los vídeos (Veo) son de pago.</small></div><span class="ir">›</span></a>
+      <a class="app" href="https://www.dola.com" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#ff6a3d,#ffb23d)">🎬</span><div><b>Dola (ByteDance)</b><small>Fotos y vídeos gratis con topes diarios. <span class="etq ojo">OJO</span> NO es «Dola: Photo to Video AI», que es otra app de pago.</small></div><span class="ir">›</span></a>
+      <a class="app" href="https://designer.microsoft.com" target="_blank" rel="noopener"><span class="logo" style="background:linear-gradient(135deg,#0078d4,#50e6ff)">🎨</span><div><b>Microsoft Designer</b><small>Gratis con cuenta de Microsoft: unas 15 imágenes rápidas al día. iPhone y web.</small></div><span class="ir">›</span></a>
+      <div class="pista">Nunca subir fotos de documentos, tarjetas ni del banco.</div>
+    </section>
+  </div>
+  <div class="pie">Mi rincón · DEMO con datos inventados · diciembre 2026</div>
+</div>
+
+<nav class="barra-pest cristal" id="barraPest" aria-label="Pestañas"></nav>
+
+<script>
+(function(){
+  /* ---------- Pestañas del móvil ---------- */
+  var paneles=[].slice.call(document.querySelectorAll(".panel[data-pest]"));
+  var barra=document.getElementById("barraPest"), ini=document.getElementById("rejillaIni");
+  var orden=["citas","asistente","gastos","avisos","noticias","metronomo","estudio","imagenes"];
+  function nombre(p){return p.getAttribute("data-nom")} function ico(p){return p.getAttribute("data-ico")}
+  function boton(txt,ic,clave){var b=document.createElement("button");b.innerHTML="<span>"+ic+"</span>"+txt;b.setAttribute("data-ir",clave);b.onclick=function(){ir(clave)};return b}
+  barra.appendChild(boton("Inicio","🏠","inicio"));
+  orden.forEach(function(k){var p=document.querySelector('.panel[data-pest="'+k+'"]');barra.appendChild(boton(nombre(p),ico(p),k));ini.appendChild(boton(nombre(p),ico(p),k))});
+  function ir(clave){
+    document.body.setAttribute("data-pest",clave);
+    paneles.forEach(function(p){p.classList.toggle("ver",p.getAttribute("data-pest")===clave)});
+    [].forEach.call(barra.children,function(b){b.classList.toggle("act",b.getAttribute("data-ir")===clave);if(b.getAttribute("data-ir")===clave&&b.scrollIntoView)b.scrollIntoView({inline:"center",block:"nearest"})});
+    window.scrollTo(0,0);
+  }
+  var m=location.hash.match(/tab=(\w+)/); ir(m?m[1]:"inicio");
+
+  /* ---------- Fecha de hoy ---------- */
+  var d=new Date(),dias=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"],meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  [].forEach.call(document.querySelectorAll(".hoyTexto"),function(e){e.textContent=dias[d.getDay()]+", "+d.getDate()+" de "+meses[d.getMonth()]});
+
+  /* ---------- Botón de voz: en el iPhone abre el atajo «Hablar con Gemini» (Gemini Live) ---------- */
+  if(/iPhone|iPad/.test(navigator.userAgent)){
+    [].forEach.call(document.querySelectorAll(".enlace-voz"),function(a){a.href="shortcuts://run-shortcut?name="+encodeURIComponent("Hablar con Gemini");a.removeAttribute("target")});
+  }
+
+  /* ---------- Interruptores ---------- */
+  [].forEach.call(document.querySelectorAll(".interruptor"),function(s){s.onclick=function(){s.classList.toggle("off")}});
+
+  /* ---------- Noticias (titulares de ejemplo; enlazan a la portada de cada periódico) ---------- */
+  var NOTI={es:[
+    ["RTVE","El tiempo: fin de semana soleado en el Mediterráneo","https://www.rtve.es/noticias/","hace 1 h"],
+    ["El País","Las pensiones suben en enero: lo que cambia","https://elpais.com/espana/","hace 2 h"],
+    ["20minutos","Mercadillos de Navidad que abren este puente","https://www.20minutos.es/","hace 3 h"],
+    ["La Vanguardia","Nuevo horario de los centros de salud en diciembre","https://www.lavanguardia.com/","hace 4 h"]],
+   mundo:[
+    ["BBC Mundo","Cumbre del clima: los acuerdos de la semana","https://www.bbc.com/mundo","hace 1 h"],
+    ["El País","Europa prepara las fiestas con más trenes nocturnos","https://elpais.com/internacional/","hace 2 h"],
+    ["RTVE","Un festival de guitarra reúne a 40 países","https://www.rtve.es/noticias/internacional/","hace 5 h"]]};
+  var lista=document.getElementById("listaNoti");
+  function pinta(k){lista.innerHTML="";NOTI[k].forEach(function(n){var a=document.createElement("a");a.className="noti";a.href=n[2];a.target="_blank";a.rel="noopener";
+    a.innerHTML='<span class="fuente">'+n[0]+'</span><span>'+n[1]+'<small>'+n[3]+' · ejemplo</small></span>';lista.appendChild(a)})}
+  [].forEach.call(document.querySelectorAll(".pest-noti button"),function(b){b.onclick=function(){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle("act",x===b)});pinta(b.getAttribute("data-n"))}});
+  pinta("es");
+
+  /* ---------- Metrónomo (Web Audio, programado por adelantado para que no se desfase) ---------- */
+  var ctx=null,sonando=false,bpm=90,compas=4,golpe=0,siguiente=0,reloj=null,cola=[];
+  var num=document.getElementById("bpmNum"),barraB=document.getElementById("bpmBar"),nomB=document.getElementById("bpmNom"),golpesEl=document.getElementById("golpes"),btn=document.getElementById("empezar");
+  function nombreTempo(b){return b<60?"Largo":b<76?"Adagio":b<108?"Andante":b<120?"Moderato":b<168?"Allegro":"Presto"}
+  function ponBpm(b){bpm=Math.max(40,Math.min(208,Math.round(b)));num.textContent=bpm;barraB.value=bpm;nomB.textContent=nombreTempo(bpm)}
+  function pintaGolpes(){golpesEl.innerHTML="";for(var i=0;i<compas;i++){var g=document.createElement("span");g.className="golpe";golpesEl.appendChild(g)}}
+  function clic(t,fuerte){
+    var tipo=document.getElementById("sonido").value,o=ctx.createOscillator(),g=ctx.createGain();
+    var f={clic:[1000,1500],madera:[650,900],campana:[1320,1760]}[tipo][fuerte?1:0];
+    o.type=tipo==="campana"?"sine":tipo==="madera"?"triangle":"square";o.frequency.value=f;
+    var largo=tipo==="campana"?0.35:0.05;
+    g.gain.setValueAtTime(fuerte?0.9:0.55,t);g.gain.exponentialRampToValueAtTime(0.001,t+largo);
+    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+largo+0.02);
+  }
+  function programa(){
+    while(siguiente<ctx.currentTime+0.12){clic(siguiente,golpe===0);cola.push([golpe,siguiente]);
+      siguiente+=60/bpm*(compas===6?0.5:1);golpe=(golpe+1)%compas}
+  }
+  function dibuja(){
+    if(!sonando)return;var ahora=ctx.currentTime,ult=null;
+    while(cola.length&&cola[0][1]<=ahora){ult=cola.shift()}
+    if(ult){[].forEach.call(golpesEl.children,function(g,i){g.className="golpe"+(i===ult[0]?" on"+(i===0?" fuerte":""):"")})}
+    requestAnimationFrame(dibuja);
+  }
+  function empezar(){
+    if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==="suspended")ctx.resume();
+    sonando=true;golpe=0;cola=[];siguiente=ctx.currentTime+0.06;reloj=setInterval(programa,25);programa();dibuja();
+    btn.textContent="■ Parar";btn.classList.remove("b-mar");btn.classList.add("b-teja");
+  }
+  function parar(){sonando=false;clearInterval(reloj);[].forEach.call(golpesEl.children,function(g){g.className="golpe"});btn.textContent="▶ Empezar";btn.classList.remove("b-teja");btn.classList.add("b-mar")}
+  btn.onclick=function(){sonando?parar():empezar()};
+  document.getElementById("menos").onclick=function(){ponBpm(bpm-2)};
+  document.getElementById("mas").onclick=function(){ponBpm(bpm+2)};
+  barraB.oninput=function(){ponBpm(+barraB.value)};
+  document.getElementById("compas").onchange=function(e){compas=+e.target.value;golpe=0;pintaGolpes()};
+  var toques=[];document.getElementById("tap").onclick=function(){var t=performance.now();toques=toques.filter(function(x){return t-x<3000});toques.push(t);
+    if(toques.length>1){var s=0;for(var i=1;i<toques.length;i++)s+=toques[i]-toques[i-1];ponBpm(60000/(s/(toques.length-1)))}};
+  ponBpm(90);pintaGolpes();
+  window.__metronomo={empezar:empezar,parar:parar,estado:function(){return {sonando:sonando,bpm:bpm,compas:compas,ctx:ctx&&ctx.state,tiempo:ctx&&ctx.currentTime}}};
+})();
+</script>
+</body>
+</html>
