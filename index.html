@@ -126,6 +126,20 @@
   .app b{display:block;font-size:19px}.app small{display:block;color:var(--suave);font-size:14.5px;line-height:1.35}
   .app .ir{margin-left:auto;font-size:22px;color:var(--suave)}
   .pie{margin-top:24px;text-align:center;color:var(--suave);font-size:15px}
+  /* Saludo y botones de la cabecera */
+  header.cab h1{font-size:34px;line-height:1.2}
+  .botones-cab{display:flex;flex-direction:column;gap:10px}
+  /* Alemán */
+  .buscador{width:100%;font:20px "Segoe UI",system-ui,sans-serif;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.75);color:var(--tinta);margin:0 0 6px}
+  .lista-de{max-height:620px;overflow-y:auto;padding-right:6px}
+  .tema-de{font-size:15px;font-weight:700;color:var(--suave);text-transform:uppercase;letter-spacing:1px;margin:16px 0 2px}
+  .frase{display:flex;gap:14px;align-items:center;padding:10px 0;border-top:1px solid rgba(120,90,60,.15)}
+  .frase .txt{flex:1;min-width:0}
+  .frase .es{display:block;font-size:19px;color:var(--suave)}
+  .frase .de{display:block;font-size:24px;font-weight:700;color:#1f6f85;line-height:1.25}
+  .oir{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;font-size:24px;background:rgba(255,255,255,.75);box-shadow:0 5px 12px -4px rgba(60,40,15,.4),inset 0 1px 0 #fff}
+  .oir:active{transform:scale(.94)}
+  .sin-voz .oir{display:none}
   /* ---------- Inicio y barra de pestañas (solo móvil) ---------- */
   .inicio,.barra-pest{display:none}
   /* ================= MÓVIL ================= */
@@ -148,6 +162,10 @@
     .ventanita .hablar{grid-column:1 / -1;margin-top:8px;display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;border-radius:18px;padding:12px 16px;
       background:linear-gradient(180deg,#d6744b,#b8552f);box-shadow:0 8px 16px -6px rgba(120,50,20,.55),inset 0 1px 0 rgba(255,255,255,.4)}
     .ventanita .hablar span{font-size:30px}.ventanita .hablar b{font-size:19px}
+    .ventanita .aleman{background:linear-gradient(180deg,#45a7bb,#2a8197);box-shadow:0 8px 16px -6px rgba(20,80,100,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+    .hola{font-size:26px;line-height:1.25}
+    .lista-de{max-height:none;overflow:visible}
+    .frase .de{font-size:22px}
     .proxima{margin-top:14px;padding:14px 18px;font-size:17px}
     .proxima b{color:var(--salvia)}
     .rejilla-ini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
@@ -179,21 +197,24 @@
 <div class="marco">
   <!-- Cabecera del ordenador -->
   <header class="cab cristal">
-    <div><h1>Buenos días</h1><div class="fecha hoyTexto">Sábado, 5 de diciembre</div></div>
-    <a class="boton b-teja" href="https://gemini.google.com/app" target="_blank" rel="noopener">🎤 Hablar con mi asistente</a>
+    <div><h1 class="saludo">Buenos días, Marisa. ¿Qué puedo hacer por ti hoy?</h1><div class="fecha hoyTexto">Sábado, 5 de diciembre</div></div>
+    <div class="botones-cab">
+      <a class="boton b-teja" href="https://gemini.google.com/app" target="_blank" rel="noopener">🎤 Hablar con mi asistente</a>
+      <a class="boton b-mar" href="https://gemini.google.com/app" target="_blank" rel="noopener">🇩🇪 Hablar en alemán</a>
+    </div>
     <div class="tiempo">En casa<b>☀️ 17°</b>soleado por la tarde</div>
   </header>
 
   <!-- Inicio (móvil): ventanita pequeña -->
   <section class="inicio">
-    <div class="hola">Buenos días</div>
+    <div class="hola saludo">Buenos días, Marisa. ¿Qué puedo hacer por ti hoy?</div>
     <div class="ventanita cristal">
       <div class="f hoyTexto">Sábado, 5 de diciembre</div>
       <div class="t">☀️ 17°<small>soleado</small></div>
       <a class="hablar enlace-voz" href="https://gemini.google.com/app" target="_blank" rel="noopener"><span>🎤</span><b>Hablar con mi asistente</b></a>
+      <a class="hablar aleman" href="https://gemini.google.com/app" target="_blank" rel="noopener"><span>🇩🇪</span><b>Hablar en alemán</b></a>
     </div>
     <div class="proxima cristal">Próxima cita: <b>hoy 13:30</b> · Comida con Lucía</div>
-    <div class="rejilla-ini" id="rejillaIni"></div>
   </section>
 
   <div class="rejilla">
@@ -210,8 +231,17 @@
         <div class="burbuja ella">«Sí. Y apúntame comprar pan.»</div>
         <div class="burbuja asis">Aviso puesto a las <b>16:00</b> y «comprar pan» en tu lista.</div>
       </div>
-      <div class="fila"><a class="boton b-cristal" href="https://gemini.google.com/app" target="_blank" rel="noopener">⌨️ Escribirle</a><a class="boton b-cristal" href="https://calendar.google.com" target="_blank" rel="noopener">📅 Abrir el calendario</a></div>
-      <div class="pista">En el iPhone el botón grande abre directamente la conversación por voz (un atajo del iPhone). En el ordenador abre Gemini.</div>
+      <div class="fila"><a class="boton b-cristal" href="https://gemini.google.com/app" target="_blank" rel="noopener">⌨️ Escribirle</a><a class="boton b-cristal" href="https://calendar.google.com" target="_blank" rel="noopener">📅 Abrir el calendario</a><a class="boton b-mar" href="https://gemini.google.com/app" target="_blank" rel="noopener">🇩🇪 Hablar en alemán</a></div>
+      <div class="pista">En el iPhone el botón grande abre directamente la conversación por voz (un atajo del iPhone). En el ordenador abre Gemini. Para el alemán, háblale o escríbele en alemán y te contesta en alemán; también puedes pedirle «tradúceme esto al alemán».</div>
+    </section>
+
+    <!-- Alemán -->
+    <section class="panel cristal ancho" data-pest="aleman" data-ico="🇩🇪" data-nom="Alemán">
+      <h2><span class="icono">🇩🇪</span>Alemán del día a día <span class="etq" id="cuentaDe">100 frases</span></h2>
+      <input class="buscador" id="buscaDe" type="search" placeholder="🔍 Buscar una palabra" aria-label="Buscar frase">
+      <div class="lista-de" id="listaDe"></div>
+      <div class="pista" id="pistaDe">Pulsa 🔊 para oírla en alemán (voz del propio móvil u ordenador, gratis). Emergencias en Alemania: 112 (ambulancia y bomberos) y 110 (policía).</div>
+      <div class="fila"><a class="boton b-mar" href="https://gemini.google.com/app" target="_blank" rel="noopener">🇩🇪 Hablar en alemán</a></div>
     </section>
 
     <!-- Citas -->
@@ -302,12 +332,12 @@
 (function(){
   /* ---------- Pestañas del móvil ---------- */
   var paneles=[].slice.call(document.querySelectorAll(".panel[data-pest]"));
-  var barra=document.getElementById("barraPest"), ini=document.getElementById("rejillaIni");
-  var orden=["citas","asistente","gastos","avisos","noticias","metronomo","estudio","imagenes"];
+  var barra=document.getElementById("barraPest");  /* (6-dic) en el móvil las pestañas solo están en la barra de abajo */
+  var orden=["citas","asistente","aleman","gastos","avisos","noticias","metronomo","estudio","imagenes"];
   function nombre(p){return p.getAttribute("data-nom")} function ico(p){return p.getAttribute("data-ico")}
   function boton(txt,ic,clave){var b=document.createElement("button");b.innerHTML="<span>"+ic+"</span>"+txt;b.setAttribute("data-ir",clave);b.onclick=function(){ir(clave)};return b}
   barra.appendChild(boton("Inicio","🏠","inicio"));
-  orden.forEach(function(k){var p=document.querySelector('.panel[data-pest="'+k+'"]');barra.appendChild(boton(nombre(p),ico(p),k));ini.appendChild(boton(nombre(p),ico(p),k))});
+  orden.forEach(function(k){var p=document.querySelector('.panel[data-pest="'+k+'"]');barra.appendChild(boton(nombre(p),ico(p),k))});
   function ir(clave){
     document.body.setAttribute("data-pest",clave);
     paneles.forEach(function(p){p.classList.toggle("ver",p.getAttribute("data-pest")===clave)});
@@ -344,6 +374,152 @@
   [].forEach.call(document.querySelectorAll(".pest-noti button"),function(b){b.onclick=function(){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle("act",x===b)});pinta(b.getAttribute("data-n"))}});
   pinta("es");
 
+  /* ---------- Saludo según la hora del dispositivo ---------- */
+  function saluda(){
+    var h=new Date().getHours();
+    var s=(h>=6&&h<14)?"Buenos días":(h>=14&&h<21)?"Buenas tardes":"Buenas noches";
+    [].forEach.call(document.querySelectorAll(".saludo"),function(e){e.textContent=s+", Marisa. ¿Qué puedo hacer por ti hoy?"});
+  }
+  saluda(); setInterval(saluda,60000);
+
+  /* ---------- Alemán: 100 frases del día a día ---------- */
+  var DE=[
+   ["Saludos",[
+    ["Hola","Hallo"],
+    ["Buenos días","Guten Morgen"],
+    ["Buenas tardes","Guten Tag"],
+    ["Buenas noches (al llegar)","Guten Abend"],
+    ["Buenas noches (al irse a dormir)","Gute Nacht"],
+    ["Adiós","Auf Wiedersehen"],
+    ["Hasta luego","Bis später"],
+    ["Hasta mañana","Bis morgen"],
+    ["¿Qué tal?","Wie geht's?"],
+    ["¿Cómo está usted?","Wie geht es Ihnen?"],
+    ["Muy bien, gracias. ¿Y usted?","Sehr gut, danke. Und Ihnen?"]]],
+   ["Presentarse",[
+    ["Me llamo Marisa","Ich heiße Marisa"],
+    ["¿Cómo se llama usted?","Wie heißen Sie?"],
+    ["Soy de España","Ich komme aus Spanien"],
+    ["Encantada de conocerle","Freut mich, Sie kennenzulernen"],
+    ["Hablo un poco de alemán","Ich spreche ein bisschen Deutsch"],
+    ["No le entiendo","Ich verstehe Sie nicht"],
+    ["¿Puede hablar más despacio, por favor?","Können Sie bitte langsamer sprechen?"],
+    ["¿Puede repetirlo, por favor?","Können Sie das bitte wiederholen?"],
+    ["¿Habla usted español?","Sprechen Sie Spanisch?"],
+    ["¿Qué significa esto?","Was bedeutet das?"]]],
+   ["Cortesía",[
+    ["Por favor","Bitte"],
+    ["Gracias","Danke"],
+    ["Muchas gracias","Vielen Dank"],
+    ["De nada","Gern geschehen"],
+    ["Perdone (para pasar o preguntar)","Entschuldigung"],
+    ["Lo siento","Es tut mir leid"],
+    ["Sí / No","Ja / Nein"],
+    ["De acuerdo","In Ordnung"],
+    ["No pasa nada","Kein Problem"],
+    ["¡Que aproveche!","Guten Appetit!"],
+    ["¡Feliz Navidad!","Frohe Weihnachten!"],
+    ["¡Que tenga un buen día!","Einen schönen Tag noch!"]]],
+   ["En la tienda",[
+    ["¿Cuánto cuesta?","Was kostet das?"],
+    ["Solo estoy mirando, gracias","Ich sehe mich nur um, danke"],
+    ["Quisiera esto","Ich hätte gern das hier"],
+    ["¿Lo tiene en una talla más grande?","Haben Sie das eine Größe größer?"],
+    ["¿Dónde está la caja?","Wo ist die Kasse?"],
+    ["¿Puedo pagar con tarjeta?","Kann ich mit Karte bezahlen?"],
+    ["Pago en efectivo","Ich zahle bar"],
+    ["¿Me da una bolsa, por favor?","Kann ich bitte eine Tüte haben?"],
+    ["¿Me da el tique, por favor?","Kann ich bitte den Kassenbon haben?"],
+    ["¿A qué hora cierran?","Wann schließen Sie?"]]],
+   ["En el restaurante",[
+    ["Una mesa para dos, por favor","Einen Tisch für zwei Personen, bitte"],
+    ["La carta, por favor","Die Speisekarte, bitte"],
+    ["¿Qué me recomienda?","Was empfehlen Sie?"],
+    ["Quisiera pedir","Ich möchte bestellen"],
+    ["Un agua sin gas, por favor","Ein stilles Wasser, bitte"],
+    ["Un café con leche, por favor","Einen Kaffee mit Milch, bitte"],
+    ["Una copa de vino tinto, por favor","Ein Glas Rotwein, bitte"],
+    ["Soy vegetariana","Ich bin Vegetarierin"],
+    ["Tengo alergia a los frutos secos","Ich bin allergisch gegen Nüsse"],
+    ["Estaba muy rico","Es war sehr lecker"],
+    ["La cuenta, por favor","Die Rechnung, bitte"],
+    ["¿Dónde están los servicios?","Wo sind die Toiletten?"]]],
+   ["Médico y farmacia",[
+    ["No me encuentro bien","Mir geht es nicht gut"],
+    ["Necesito un médico","Ich brauche einen Arzt"],
+    ["Me duele aquí","Es tut hier weh"],
+    ["Me duele la cabeza","Ich habe Kopfschmerzen"],
+    ["Me duele el estómago","Ich habe Bauchschmerzen"],
+    ["Tengo fiebre","Ich habe Fieber"],
+    ["Estoy resfriada","Ich bin erkältet"],
+    ["Soy alérgica a la penicilina","Ich bin allergisch gegen Penicillin"],
+    ["Tomo esta medicina","Ich nehme dieses Medikament"],
+    ["¿Dónde está la farmacia más cercana?","Wo ist die nächste Apotheke?"],
+    ["Algo para el dolor de garganta, por favor","Etwas gegen Halsschmerzen, bitte"],
+    ["Quisiera pedir cita","Ich möchte einen Termin vereinbaren"]]],
+   ["Transporte",[
+    ["¿Dónde está la estación de tren?","Wo ist der Bahnhof?"],
+    ["¿Dónde está la parada del autobús?","Wo ist die Bushaltestelle?"],
+    ["Un billete a Berlín, por favor","Eine Fahrkarte nach Berlin, bitte"],
+    ["¿A qué hora sale el tren?","Wann fährt der Zug ab?"],
+    ["¿De qué andén sale?","Von welchem Gleis fährt er ab?"],
+    ["¿Este autobús va al centro?","Fährt dieser Bus in die Innenstadt?"],
+    ["¿Dónde me tengo que bajar?","Wo muss ich aussteigen?"],
+    ["Al aeropuerto, por favor","Zum Flughafen, bitte"],
+    ["A la derecha / a la izquierda / todo recto","Rechts / links / geradeaus"]]],
+   ["Pedir ayuda",[
+    ["¡Ayuda!","Hilfe!"],
+    ["¿Me puede ayudar, por favor?","Können Sie mir bitte helfen?"],
+    ["Me he perdido","Ich habe mich verlaufen"],
+    ["He perdido el bolso","Ich habe meine Handtasche verloren"],
+    ["¡Llame a una ambulancia, por favor!","Rufen Sie bitte einen Krankenwagen!"],
+    ["¡Llame a la policía!","Rufen Sie die Polizei!"],
+    ["Es urgente","Es ist dringend"],
+    ["No funciona","Es funktioniert nicht"]]],
+   ["Números y horas",[
+    ["uno, dos, tres","eins, zwei, drei"],
+    ["cuatro, cinco, seis","vier, fünf, sechs"],
+    ["siete, ocho, nueve, diez","sieben, acht, neun, zehn"],
+    ["¿Qué hora es?","Wie spät ist es?"],
+    ["Son las tres","Es ist drei Uhr"],
+    ["Son las tres y media (en alemán: «halb vier», media hora antes de las cuatro)","Es ist halb vier"],
+    ["hoy / mañana / ayer","heute / morgen / gestern"],
+    ["¿Qué día es hoy?","Welcher Tag ist heute?"],
+    ["lunes, martes, miércoles","Montag, Dienstag, Mittwoch"],
+    ["jueves, viernes, sábado, domingo","Donnerstag, Freitag, Samstag, Sonntag"]]],
+   ["Familia",[
+    ["Esta es mi familia","Das ist meine Familie"],
+    ["mi hijo / mi hija","mein Sohn / meine Tochter"],
+    ["mi marido / mi hermana","mein Mann / meine Schwester"],
+    ["¿Tiene usted hijos?","Haben Sie Kinder?"],
+    ["Tengo nietos","Ich habe Enkelkinder"],
+    ["Vengo a visitar a mi familia","Ich besuche meine Familie"]]]
+  ];
+  var listaDe=document.getElementById("listaDe"), buscaDe=document.getElementById("buscaDe"), cuentaDe=document.getElementById("cuentaDe");
+  var hayVoz=("speechSynthesis" in window)&&("SpeechSynthesisUtterance" in window);
+  if(!hayVoz){listaDe.classList.add("sin-voz");document.getElementById("pistaDe").textContent="Este navegador no puede leer en voz alta. Emergencias en Alemania: 112 (ambulancia y bomberos) y 110 (policía).";}
+  function vozDe(){if(!hayVoz)return null;var v=speechSynthesis.getVoices().filter(function(x){return /^de(-|_|$)/i.test(x.lang)});return v.length?v[0]:null}
+  function oir(t){if(!hayVoz)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t.replace(/\s*\/\s*/g,", "));u.lang="de-DE";u.rate=0.85;var v=vozDe();if(v)u.voice=v;speechSynthesis.speak(u)}
+  function limpia(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ß/g,"ss")}
+  function pintaDe(){
+    var q=limpia(buscaDe.value.trim()), n=0, total=0;listaDe.innerHTML="";
+    DE.forEach(function(t){
+      var filas=t[1].filter(function(f){return !q||limpia(f[0]+" "+f[1]).indexOf(q)>=0});
+      total+=t[1].length; if(!filas.length)return;
+      var h=document.createElement("div");h.className="tema-de";h.textContent=t[0];listaDe.appendChild(h);
+      filas.forEach(function(f){n++;
+        var r=document.createElement("div");r.className="frase";
+        var tx=document.createElement("div");tx.className="txt";
+        var es=document.createElement("span");es.className="es";es.textContent=f[0];
+        var de=document.createElement("span");de.className="de";de.textContent=f[1];de.lang="de";
+        tx.appendChild(es);tx.appendChild(de);r.appendChild(tx);
+        var b=document.createElement("button");b.className="oir";b.type="button";b.textContent="🔊";b.setAttribute("aria-label","Oír en alemán: "+f[1]);b.onclick=function(){oir(f[1])};
+        r.appendChild(b);listaDe.appendChild(r)});
+    });
+    cuentaDe.textContent=q?(n+" de "+total+" frases"):(total+" frases");
+    if(!n){var z=document.createElement("div");z.className="pista";z.textContent="No la encuentro. Pídesela a tu asistente: «¿Cómo se dice … en alemán?»";listaDe.appendChild(z)}
+  }
+  buscaDe.oninput=pintaDe; pintaDe();
   /* ---------- Metrónomo (Web Audio, programado por adelantado para que no se desfase) ---------- */
   var ctx=null,sonando=false,bpm=90,compas=4,golpe=0,siguiente=0,reloj=null,cola=[];
   var num=document.getElementById("bpmNum"),barraB=document.getElementById("bpmBar"),nomB=document.getElementById("bpmNom"),golpesEl=document.getElementById("golpes"),btn=document.getElementById("empezar");
