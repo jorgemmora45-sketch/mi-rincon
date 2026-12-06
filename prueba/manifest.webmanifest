@@ -1,0 +1,10 @@
+{
+  "name": "Prueba del asistente",
+  "short_name": "Prueba",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8efdf",
+  "theme_color": "#2f8fa6",
+  "lang": "es"
+}

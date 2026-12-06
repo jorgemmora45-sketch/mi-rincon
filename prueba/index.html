@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prueba">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Prueba del asistente</title>
+<style>
+  body{margin:0;font:19px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;background:#f8efdf;color:#33281f;padding:14px 14px 60px}
+  h1{font-size:26px;margin:6px 0 4px}
+  .caja{background:#fff;border-radius:18px;padding:14px 16px;margin:14px 0;box-shadow:0 6px 16px -8px rgba(70,45,15,.35)}
+  .caja h2{font-size:21px;margin:0 0 8px}
+  button{font:600 19px -apple-system,"Segoe UI",sans-serif;border:0;border-radius:14px;padding:13px 16px;margin:6px 6px 0 0;cursor:pointer;color:#fff;background:#2f8fa6}
+  button.teja{background:#c4623a}button.salvia{background:#4f8a6a}button.gris{background:#8b7d70}
+  .res{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f3ece0;font-size:17px;min-height:24px;white-space:pre-wrap}
+  .ok{color:#2f6b4c;font-weight:700}.mal{color:#a3361b;font-weight:700}
+  textarea{width:100%;box-sizing:border-box;font:19px -apple-system,sans-serif;border-radius:12px;border:1px solid #d9cbb5;padding:10px;min-height:70px}
+  .pista{font-size:15px;color:#6f5f52}
+  select{font:17px -apple-system,sans-serif;padding:8px;border-radius:10px;max-width:100%}
+</style>
+</head>
+<body>
+<h1>Prueba del asistente</h1>
+<div class="pista">Página de PRUEBA. No guarda nada ni manda nada a ningún sitio. Al final, «Copiar resultados» y pegárselo a Alfred.</div>
+
+<div class="caja">
+  <h2>0. Cómo abrirla</h2>
+  <div class="pista">1) Primero en Safari: haz las pruebas 1 y 2 aquí. 2) Luego: botón Compartir → «Añadir a pantalla de inicio» → abre el icono «Prueba» y repite TODO desde el icono (así es como lo usará ella).</div>
+  <div class="res" id="info">Mirando el iPhone…</div>
+</div>
+
+<div class="caja">
+  <h2>1. Hablar → se escribe</h2>
+  <button class="teja" id="bHablar">🎤 Pulsa y di una frase</button>
+  <div class="res" id="rVoz">—</div>
+  <div class="pista">Si sale un error o no escribe nada: prueba el plan B. Toca la caja de abajo y pulsa el micrófono del TECLADO del iPhone.</div>
+  <textarea id="teclado" placeholder="Plan B: toca aquí y pulsa el micro del teclado"></textarea>
+  <button class="gris" id="bTeclado">✓ El micro del teclado ha funcionado</button>
+</div>
+
+<div class="caja">
+  <h2>2. Contestar con la voz del iPhone</h2>
+  <select id="voces" aria-label="Voz"></select><br>
+  <button class="salvia" id="bOir">🔊 Oír una respuesta</button>
+  <div class="res" id="rOir">—</div>
+  <div class="pista">Si no suena: quita el modo silencio (botón del lateral) y sube el volumen. Voces mejores: Ajustes → Accesibilidad → Contenido leído → Voces → Español.</div>
+</div>
+
+<div class="caja">
+  <h2>3. Aviso en la pantalla (iOS 16.4 o más, SOLO desde el icono)</h2>
+  <button id="bPermiso">🔔 Permitir avisos</button>
+  <button id="bAviso">Aviso de prueba ahora</button>
+  <button class="gris" id="bAviso30">Aviso en 30 segundos</button>
+  <div class="res" id="rAviso">—</div>
+  <div class="pista">«Aviso en 30 segundos»: pulsa y sal a la pantalla de inicio. El aviso de verdad con la app cerrada lo manda el servidor; esa prueba se hace cuando exista la cuenta de Cloudflare.</div>
+</div>
+
+<div class="caja">
+  <h2>4. Resultados</h2>
+  <button id="bCopiar">📋 Copiar resultados</button>
+  <div class="res" id="rTodo">—</div>
+</div>
+
+<script>
+(function(){
+  var R={};
+  function $(i){return document.getElementById(i)}
+  function pon(id,txt,bien){var e=$(id);e.textContent=txt;e.className="res "+(bien===true?"ok":bien===false?"mal":"")}
+  function resumen(){var l=[];for(var k in R)l.push(k+": "+R[k]);$("rTodo").textContent=l.join("\n")||"—";return l.join("\n")}
+
+  /* 0. Info */
+  var ua=navigator.userAgent, m=ua.match(/OS (\d+)_(\d+)/), ios=m?(m[1]+"."+m[2]):"no es iPhone/iPad";
+  var solo=(window.navigator.standalone===true)||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  R["iOS"]=ios; R["Abierta desde"]=solo?"ICONO (app de inicio)":"Safari";
+  R["Voz→texto existe"]=SR?"sí":"no"; R["Voz del iPhone existe"]=("speechSynthesis" in window)?"sí":"no";
+  R["Avisos existen"]=("Notification" in window)?"sí":"no"; R["Push existe"]=("PushManager" in window)?"sí":"no";
+  $("info").textContent="iOS: "+ios+"\nAbierta desde: "+R["Abierta desde"]+"\nVoz→texto: "+R["Voz→texto existe"]+" · Voz: "+R["Voz del iPhone existe"]+" · Avisos: "+R["Avisos existen"]+" · Push: "+R["Push existe"];
+
+  var reg=null;
+  if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").then(function(r){reg=r;R["Service worker"]="ok"}).catch(function(e){R["Service worker"]="fallo: "+e.message})}
+  else R["Service worker"]="no existe";
+
+  /* 1. Voz → texto */
+  $("bHablar").onclick=function(){
+    var dond=solo?" (icono)":" (Safari)";
+    if(!SR){pon("rVoz","Este iPhone no tiene reconocimiento de voz aquí"+dond+". Usa el plan B (micro del teclado).",false);R["Prueba 1 voz"+dond]="NO EXISTE";resumen();return}
+    try{
+      var r=new SR();r.lang="es-ES";r.continuous=false;r.interimResults=true;
+      pon("rVoz","Escuchando… habla ahora.");
+      r.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;pon("rVoz","Has dicho: «"+t+"»",true);R["Prueba 1 voz"+dond]="OK: "+t};
+      r.onerror=function(e){pon("rVoz","Error: "+e.error+". Usa el plan B (micro del teclado).",false);R["Prueba 1 voz"+dond]="ERROR "+e.error;resumen()};
+      r.onend=function(){resumen()};
+      r.start();
+    }catch(x){pon("rVoz","Error al empezar: "+x.message,false);R["Prueba 1 voz"+dond]="ERROR "+x.message;resumen()}
+  };
+  $("bTeclado").onclick=function(){var t=$("teclado").value.trim();R["Plan B teclado"+(solo?" (icono)":" (Safari)")]=t?("OK: "+t):"vacío";pon("rVoz",t?"Plan B apuntado: funciona.":"La caja está vacía: dicta algo primero.",!!t);resumen()};
+
+  /* 2. Texto → voz */
+  var voces=[];
+  function cargaVoces(){if(!("speechSynthesis" in window))return;voces=speechSynthesis.getVoices().filter(function(v){return /^es/i.test(v.lang)});
+    var s=$("voces");s.innerHTML="";voces.forEach(function(v,i){var o=document.createElement("option");o.value=i;o.textContent=v.name+" ("+v.lang+")";s.appendChild(o)});
+    if(!voces.length){var o=document.createElement("option");o.textContent="(voz por defecto)";s.appendChild(o)}
+    R["Voces en español"]=voces.length}
+  cargaVoces(); if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=cargaVoces;
+  $("bOir").onclick=function(){
+    if(!("speechSynthesis" in window)){pon("rOir","Este navegador no puede hablar.",false);R["Prueba 2 voz"]="NO EXISTE";resumen();return}
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance("Hola. Te he apuntado el dentista el martes a las cinco. ¿Te aviso una hora antes?");
+    u.lang="es-ES";u.rate=0.95;var v=voces[+$("voces").value];if(v)u.voice=v;
+    u.onstart=function(){pon("rOir","Hablando…")};
+    u.onend=function(){pon("rOir","¿Se ha oído bien? Si sí: perfecto.",true);R["Prueba 2 voz"+(solo?" (icono)":" (Safari)")]="sonó ("+(v?v.name:"por defecto")+")";resumen()};
+    u.onerror=function(e){pon("rOir","Error: "+e.error,false);R["Prueba 2 voz"]="ERROR "+e.error;resumen()};
+    speechSynthesis.speak(u);
+  };
+
+  /* 3. Avisos */
+  $("bPermiso").onclick=function(){
+    if(!("Notification" in window)){pon("rAviso","Aquí no hay avisos. En iPhone: iOS 16.4 o más y abrir desde el ICONO.",false);R["Permiso avisos"]="no existe ("+(solo?"icono":"Safari")+")";resumen();return}
+    Notification.requestPermission().then(function(p){R["Permiso avisos"]=p;pon("rAviso",p==="granted"?"Avisos permitidos.":"Permiso: "+p,p==="granted");resumen()});
+  };
+  function aviso(txt){
+    if(!("Notification" in window)||Notification.permission!=="granted"){pon("rAviso","Primero «Permitir avisos».",false);return}
+    var go=function(r){return r.showNotification("Mi asistente",{body:txt,tag:"prueba"})};
+    (reg?go(reg):navigator.serviceWorker.ready.then(go)).then(function(){pon("rAviso","Aviso enviado. ¿Lo has visto/oído?",true);R["Aviso local"]="enviado";resumen()})
+      .catch(function(e){pon("rAviso","Error: "+e.message,false);R["Aviso local"]="ERROR "+e.message;resumen()});
+  }
+  $("bAviso").onclick=function(){aviso("Aviso de prueba: seguro del coche mañana.")};
+  $("bAviso30").onclick=function(){pon("rAviso","Sal a la pantalla de inicio y espera 30 segundos…");R["Aviso 30 s"]="programado";setTimeout(function(){aviso("Aviso de prueba (30 s): ¿te ha llegado con la app en segundo plano?")},30000)};
+
+  /* 4. Copiar */
+  $("bCopiar").onclick=function(){var t="PRUEBA IPHONE "+new Date().toLocaleString("es-ES")+"\n"+resumen();
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$("rTodo").textContent=t+"\n\n(copiado)"},function(){$("rTodo").textContent=t});else $("rTodo").textContent=t};
+  resumen();
+})();
+</script>
+</body>
+</html>
