@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<h1>Prueba de conversación</h1>
+<h1>Prueba de conversación · versión 2</h1>
 <div class="pista">Página de PRUEBA: todavía no hay asistente detrás, solo repite lo que oye. Esta página no guarda ni envía lo que se dice; el reconocimiento de voz lo hace el propio iPhone (Apple puede procesarlo en sus servidores). Se prueba desde el ICONO de la pantalla de inicio.</div>
 
 <div class="caja"><h2>El iPhone</h2><div class="res" id="info">Mirando…</div></div>
@@ -36,12 +36,14 @@
   <button class="salvia" id="bVoz">🔊 Oír esta voz</button>
   <button class="gris" id="bHombre">Es de hombre</button>
   <button class="gris" id="bMujer">Es de mujer</button>
+  <button class="gris" id="bMirar">Volver a mirar las voces</button>
   <div class="res" id="rVoz">Prueba cada voz de la lista y marca si es de hombre o de mujer.</div>
+  <div class="pista">Para buscar una voz de hombre: Ajustes → Accesibilidad → Contenido leído (o «Contenido hablado») → Voces → Español → «Jorge». Descárgala, cierra esta página del todo, ábrela otra vez y mira si sale en la lista.</div>
 </div>
 
 <div class="caja">
-  <h2>2. Conversación sin pulsar</h2>
-  <div class="pista">Pulsa UNA vez y no toques nada más. Habla cuando ponga «Te escucho». Haz al menos 10 turnos. Deja también 20 segundos callado y sigue. Para terminar, di «adiós».</div>
+  <h2>2. Conversación sin pulsar (A)</h2>
+  <div class="pista">Pulsa UNA vez y no toques nada más. Habla cuando ponga «Te escucho». Si no contesta, repite la frase: a los pocos segundos vuelve a abrir la escucha sola. Si vuelve a pedir permiso para el micrófono, acéptalo. Haz al menos 10 turnos. Deja también 20 segundos callado y sigue. Para terminar, di «adiós».</div>
   <button class="teja grande" id="bEmpezar">🎤 Empezar la conversación</button>
   <button class="gris" id="bParar" disabled>Parar</button>
   <div class="estado" id="estado" aria-live="polite">En reposo</div>
@@ -51,10 +53,13 @@
 </div>
 
 <div class="caja">
-  <h2>3. ¿El micrófono oye al propio asistente?</h2>
-  <div class="pista">Pulsa y quédate en silencio unos 15 segundos. Pedirá permiso para el micrófono. Solo mide el volumen; no graba nada.</div>
-  <button id="bEco">Medir</button>
-  <div class="res" id="rEco">—</div>
+  <h2>3. Conversación con el micrófono siempre abierto (B)</h2>
+  <div class="pista">Es el otro camino, por si el A falla. Aquí todavía no entiende las palabras: solo comprueba que te oye, que sabe cuándo acabas y que sigue oyéndote después de hablar él. Pulsa UNA vez, quédate callado 2 segundos y habla cuando ponga «Te escucho». Haz al menos 10 turnos. La última frase se queda en la memoria del iPhone para poder oírla; no se envía, y se borra al cerrar.</div>
+  <button class="teja grande" id="bEmpezarB">🎤 Empezar la prueba B</button>
+  <button class="gris" id="bPararB" disabled>Parar</button>
+  <button class="salvia" id="bUltima" disabled>🔊 Oír la última frase grabada</button>
+  <div class="estado" id="estadoB" aria-live="polite">En reposo</div>
+  <div class="res" id="rB">—</div>
 </div>
 
 <div class="caja">
@@ -102,7 +107,7 @@
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(function(r){reg=r},function(e){apunta("Service worker","fallo "+e.name)});
 
   /* ---------- Voices ---------- */
-  var voces=[],marcas={};
+  var voces=[],marcas={},DE_HOMBRE=/(^|[^a-zà-ÿ])(jorge|pablo|juan|diego|carlos|enrique|sergio|[aá]lvaro|eddy|reed|rocko|grandpa|abuelo)([^a-zà-ÿ]|$)/i;
   function cargaVoces(){
     if(!hayVoz)return;
     var antes=$("voces").value;
@@ -110,12 +115,16 @@
     voces.sort(function(a,b){return (/ES$/i.test(b.lang)?1:0)-(/ES$/i.test(a.lang)?1:0)});
     $("voces").innerHTML="";
     voces.forEach(function(v,i){var o=document.createElement("option");o.value=i;o.textContent=v.name+" ("+v.lang+")";$("voces").appendChild(o)});
-    if(antes&&voces[+antes])$("voces").value=antes;
+    var h=voces.findIndex(function(v){return DE_HOMBRE.test(v.name)});   /* owner's order: a man's voice by default, if the phone gives one */
+    if(antes&&voces[+antes])$("voces").value=antes;else if(h>=0)$("voces").value=h;
+    apunta("Voz de hombre en la web",h>=0?voces[h].name:"no hay ninguna conocida");
+    apunta("Voces en total",speechSynthesis.getVoices().length);
     apunta("Voces",voces.map(function(v){return v.name+" "+v.lang+(marcas[v.voiceURI]?" = "+marcas[v.voiceURI]:"")}).join("; ")||"ninguna en español");
   }
   cargaVoces(); if(hayVoz)speechSynthesis.onvoiceschanged=cargaVoces;
   function voz(){return voces[+$("voces").value]||null}
   function marca(s){var v=voz();if(!v)return;marcas[v.voiceURI]=s;$("rVoz").textContent=v.name+": voz de "+s+".";cargaVoces()}
+  $("bMirar").onclick=function(){cargaVoces();$("rVoz").textContent=voces.length+" voces en español: "+(voces.map(function(v){return v.name}).join(", ")||"ninguna")};
   $("bHombre").onclick=function(){marca("hombre")}; $("bMujer").onclick=function(){marca("mujer")};
 
   /* Speak. iOS sometimes never fires onend, so there is a time limit. alEmpezar/alAcabar run at most once. */
@@ -127,16 +136,17 @@
     u.lang="es-ES";u.rate=0.98;if(v)u.voice=v;
     function fin(motivo){if(hecho)return;hecho=true;clearTimeout(t);alAcabar&&alAcabar(motivo)}
     var t=setTimeout(function(){if(viva!==u){fin("vieja");return}   /* a newer phrase is speaking: do not cut it */
-      apunta("Voz sin aviso de final",(R["Voz sin aviso de final"]||0)+1);speechSynthesis.cancel();fin("tiempo")},4000+texto.length*130);
+      if(texto.trim())apunta("Voz sin aviso de final",(R["Voz sin aviso de final"]||0)+1);speechSynthesis.cancel();fin("tiempo")},4000+texto.length*130);
     u.onstart=function(){if(!emp&&!hecho){emp=true;alEmpezar&&alEmpezar()}};
     u.onend=function(){fin("ok")};
-    u.onerror=function(e){if(!hecho)apunta("Error al hablar",e.error);fin("error")};
+    u.onerror=function(e){if(!hecho&&e.error!=="canceled"&&e.error!=="interrupted")apunta("Error al hablar",e.error);fin("error")};
     speechSynthesis.speak(u);
   }
-  $("bVoz").onclick=function(){if(activa)return;speechSynthesis.cancel();di("Hola, Marisa. Soy Alfred. ¿Qué puedo hacer por ti hoy?")};
+  $("bVoz").onclick=function(){if(activa||B)return;speechSynthesis.cancel();di("Hola, Marisa. Soy Alfred. ¿Qué puedo hacer por ti hoy?")};
 
   /* ---------- Conversation: listen -> answer aloud -> listen again, with no taps ---------- */
-  var activa=false,midiendo=false,sesion=0,vuelta=0,rec=null,   /* sesion: one number per «Empezar»; late callbacks of an old one do nothing */
+  var B=null;   /* test B running */
+  var activa=false,sesion=0,vuelta=0,rec=null,   /* sesion: one number per «Empezar»; late callbacks of an old one do nothing */
 relojes=[],pantalla=null;
   var C;   /* counters: numbers only, never what was said */
   function pon(t,c){$("estado").textContent=t;$("estado").className="estado "+(c||"")}
@@ -148,60 +158,96 @@ relojes=[],pantalla=null;
     apunta("Turnos completos",C.turnos);
     apunta("Escuchas abiertas sin pulsar",C.escuchas);
     apunta("Escuchas sin nadie hablando",C.silencios);
-    apunta("Veces SORDO (sin ninguna señal)",C.sordo);
+    apunta("Veces SORDO (no llegó a abrirse)",C.sordo);
+    apunta("Escuchas abiertas sin texto (silencio o sordera)",C.mudo+" (de ellas, "+C.mudoConVoz+" notando voz)");
+    apunta("Volvió a oír después de (si antes hubo silencio, no prueba nada)",Object.keys(C.arreglo).map(function(k){return k+" ×"+C.arreglo[k]}).join(", ")||"ninguno hizo falta");
     apunta("Escuchas cerradas al instante",C.instante);
+    apunta("Rastro",C.rastro.slice(-30).join(" | "));
     apunta("Errores al escuchar",C.err.length?C.err.join(", "):"ninguno");
     apunta("Frases cerradas por nosotros (sin final de Apple)",C.sinFinal);
     if(l.length)apunta("Espera hasta la respuesta","mediana "+l[l.length>>1]+" ms, peor "+l[l.length-1]+" ms (sin asistente detrás)");
   }
   function escucha(){
     if(!activa)return;
-    var mio=++vuelta,texto="",ultimo=0,senal=false,cerrado=false,callado=null,r,t0=performance.now();
+    var mio=++vuelta,texto="",ultimo=0,senal=false,cerrado=false,callado=null,r,t0=performance.now(),notaVoz=0,nTexto=0,pasos=[],paso=C.paso;
     limpia();C.escuchas++;
+    /* Trace: letters and milliseconds only. i=started a=audio v=voice noticed t=first text f=Apple said final e=ended x=error */
+    function rastro(l){pasos.push(l+Math.round(performance.now()-t0))}
     if(rec){try{rec.abort()}catch(x){}rec=null}   /* never two recognisers alive */
     function acaba(motivo){
       if(cerrado||mio!==vuelta||!activa)return;
       cerrado=true;limpia();cuenta();
       if(motivo!=="fin"){try{r&&r.abort()}catch(x){}}   /* closed by a timer or an error: make sure it is really off */
       if(motivo==="fin"&&!texto&&performance.now()-t0<1000)motivo="instante";
-      if(texto.trim()){contesta(texto.trim(),ultimo);return}
+      C.rastro.push(C.escuchas+":"+pasos.join(" ")+(nTexto?" n"+nTexto:"")+" ="+motivo+(paso?" arreglo"+paso:""));
+      if(texto.trim()){
+        if(paso){var q=ARREGLOS[paso];C.arreglo[q]=(C.arreglo[q]||0)+1}
+        C.paso=0;C.mudos=0;sesionAudio("auto");contesta(texto.trim(),ultimo);return}
       if(motivo==="sordo"){C.sordo++;C.seguidos++}
+      else if(motivo==="mudo"){C.mudo++;C.mudos++;if(notaVoz)C.mudoConVoz++}   /* it may just be silence: only 8 in a row (about a minute) stop the test */
       else if(motivo==="instante"){C.instante++;C.seguidos++}
       else if(motivo==="error")C.seguidos++;
       else{C.silencios++;C.seguidos=0}
       cuenta();
-      if(C.seguidos>=6){para("Se ha parado sola: 6 escuchas seguidas han fallado.");return}
-      cada(C.seguidos?700*C.seguidos:250,escucha);
+      if(C.mudos>=8){para("Se ha parado sola: lleva un minuto sin entender nada. Copia los resultados.");return}
+      if(C.seguidos>=8){para("Se ha parado sola: 8 escuchas seguidas han fallado.");return}
+      C.paso=C.paso%3+1;   /* each failed listening tries the next repair, so the results say which one works */
+      arregla(C.paso,mio);
     }
     function cierra(){   /* she stopped talking: ask for the end, but do not wait for ever */
       if(cerrado)return;
       try{r.stop()}catch(x){}
-      cada(1200,function(){if(!cerrado){C.sinFinal++;acaba("sin final")}});
+      cada(400,function(){if(!cerrado){C.sinFinal++;acaba("sin final")}});   /* the iPhone often never sends the end: use what we have */
     }
     try{
       r=rec=new SR();r.lang="es-ES";r.continuous=false;r.interimResults=true;
-      r.onstart=r.onaudiostart=r.onspeechstart=function(){senal=true;if(mio===vuelta&&activa&&!cerrado)pon("🟢 Te escucho","oye")};
+      var abierta=function(l){return function(){if(mio!==vuelta||!activa||cerrado)return;senal=true;rastro(l);if(l==="v")notaVoz=performance.now();pon("🟢 Te escucho","oye")}};
+      r.onstart=abierta("i");r.onaudiostart=abierta("a");r.onspeechstart=abierta("v");
       r.onresult=function(e){
         if(mio!==vuelta||cerrado)return;
         senal=true;var t="",fin=false;
         for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;fin=e.results[i].isFinal}
-        texto=t;ultimo=performance.now();clearTimeout(callado);
-        if(fin){try{r.stop()}catch(x){}acabaPronto()}else callado=cada(1500,cierra);
+        nTexto++;
+        if(fin){if(!ultimo||(t&&t!==texto))ultimo=performance.now();texto=t||texto;   /* the wait is always measured from the last change of text */
+rastro("f");clearTimeout(callado);try{r.stop()}catch(x){}acabaPronto();return}
+        if(t===texto||!t.trim())return;   /* Safari may repeat the same text for ever: only a CHANGE restarts the clock */
+        if(!texto)rastro("t");
+        texto=t;ultimo=performance.now();clearTimeout(callado);callado=cada(1200,cierra);
       };
       r.onerror=function(e){
         if(mio!==vuelta||cerrado)return;
-        senal=true;
+        senal=true;rastro("x");
         if(e.error==="no-speech"||e.error==="aborted")return;   /* onend follows */
         if(C.err.length<20)C.err.push(e.error);
         if(e.error==="not-allowed"||e.error==="service-not-allowed"){cuenta();para("El iPhone no deja usar el micrófono ("+e.error+").");return}
         acaba("error");
       };
-      r.onend=function(){acaba("fin")};
+      r.onend=function(){if(mio===vuelta&&!cerrado)rastro("e");acaba("fin")};
       r.start();
     }catch(x){if(C.err.length<20)C.err.push(x.name);acaba("error");return}
     function acabaPronto(){cada(1200,function(){acaba("final")})}   /* onend normally arrives first */
-    cada(5000,function(){if(!senal){try{r.abort()}catch(x){}acaba("sordo")}});
-    cada(30000,function(){if(!texto){try{r.abort()}catch(x){}acaba("largo")}});
+    cada(5000,function(){if(!senal)acaba("sordo")});
+    /* iPhone, 12-Dec: the second listening said «open» but no text ever came. Open without text for 7 s = throw it away and open a clean one.
+       If it has just noticed a voice, give it 4 s more, never beyond 14 s. */
+    (function vigila(ms){cada(ms,function(){
+      if(cerrado||texto||!senal)return;
+      if(notaVoz&&performance.now()-notaVoz<4000&&performance.now()-t0<12000){vigila(2000);return}
+      acaba("mudo")})})(7000);
+    cada(25000,function(){if(texto)cierra()});   /* never stay open for ever, whatever Safari does */
+  }
+  /* Repairs between two listenings. 1 = only a new recogniser; 2 = plus a longer wait and the audio session set by hand; 3 = plus opening and closing the microphone. */
+  var ARREGLOS=["","escucha nueva","sesión de audio","abrir y cerrar el micro"];
+  function sesionAudio(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(x){}}
+  function arregla(n,mio){
+    var sigue=function(ms){cada(ms,escucha)};
+    speechSynthesis.cancel();
+    if(n===1){sesionAudio("auto");sigue(300);return}
+    if(n===2){sesionAudio("play-and-record");sigue(1000);return}
+    sesionAudio("auto");
+    if(!navigator.mediaDevices){sigue(1000);return}
+    var hecho=false,listo=function(){if(hecho||mio!==vuelta||!activa)return;hecho=true;sigue(500)};
+    cada(4000,listo);
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){setTimeout(function(){s.getTracks().forEach(function(t){t.stop()});listo()},300)},listo);
   }
   function contesta(t,desde){
     var s=sesion;C.turnos++;C.seguidos=0;linea("Tú",t);
@@ -211,10 +257,10 @@ relojes=[],pantalla=null;
     else resp="Te he oído, Marisa. Has dicho: "+t+". Dime otra cosa.";
     pon("Pensando…");
     di(resp,function(){if(s!==sesion||!activa)return;C.lat.push(Math.round(performance.now()-desde));pon("🟣 Alfred habla","habla");linea("Alfred",resp);cuenta()},
-      function(){if(s!==sesion||!activa)return;cuenta();if(adios){para("Conversación terminada.");return}cada(250,escucha)});
+      function(){if(s!==sesion||!activa)return;cuenta();if(adios){para("Conversación terminada.");return}cada(600,escucha)});   /* 600 ms: let the iPhone release the speaker first */
   }
   function para(txt){
-    activa=false;sesion++;vuelta++;limpia();
+    activa=false;sesion++;vuelta++;limpia();sesionAudio("auto");
     try{rec&&rec.abort()}catch(x){}
     if(hayVoz)speechSynthesis.cancel();
     if(pantalla){pantalla.release().catch(function(){});pantalla=null}
@@ -222,42 +268,113 @@ relojes=[],pantalla=null;
   }
   $("bEmpezar").onclick=function(){
     if(!SR||!hayVoz){pon("Este iPhone no puede hacer esta prueba aquí.","mal");return}
-    if(midiendo){pon("Espera a que termine la medición.");return}
-    C={turnos:0,escuchas:0,silencios:0,sordo:0,instante:0,seguidos:0,sinFinal:0,err:[],lat:[]};
+    if(B){pon("Para primero la prueba B.");return}
+    if(sonando)sonando.pause();
+    C={turnos:0,escuchas:0,silencios:0,sordo:0,mudo:0,mudos:0,mudoConVoz:0,paso:0,arreglo:{},rastro:[],instante:0,seguidos:0,sinFinal:0,err:[],lat:[]};
     var s=++sesion;activa=true;$("charla").textContent="—";$("bEmpezar").disabled=true;$("bParar").disabled=false;
     if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){if(activa)pantalla=w;else w.release()},function(){});
     if(speechSynthesis.speaking)speechSynthesis.cancel();
     pon("🟣 Alfred habla","habla");
-    di("Hola, Marisa. Soy Alfred. Esto es una prueba: solo repito lo que oigo. Dime algo.",null,function(){if(s===sesion&&activa)cada(250,escucha)});
+    di("Hola, Marisa. Soy Alfred. Esto es una prueba: solo repito lo que oigo. Dime algo.",null,function(){if(s===sesion&&activa)cada(600,escucha)});
   };
   $("bParar").onclick=function(){para("Parada a mano.")};
   document.addEventListener("visibilitychange",function(){if(document.hidden&&activa){apunta("Salió de la app a mitad","sí");para("Parada: has salido de la app.")}});
   [].forEach.call(document.querySelectorAll("[data-vol]"),function(b){b.onclick=function(){apunta("Volumen de la voz",b.getAttribute("data-vol"));pon("Apuntado: "+b.getAttribute("data-vol"))}});
 
-  /* ---------- Does the microphone hear the assistant? Level only, nothing is recorded ---------- */
-  function nivel(an,ms){return new Promise(function(ok){
-    var d=new Float32Array(an.fftSize),s=0,n=0,t0=performance.now();
-    (function mira(){an.getFloatTimeDomainData(d);var q=0;for(var i=0;i<d.length;i++)q+=d[i]*d[i];s+=q/d.length;n++;
-      if(performance.now()-t0<ms)setTimeout(mira,50);else ok(Math.round(20*Math.log10(Math.sqrt(s/n)+1e-7)))})()})}
-  function mide(eco,ctx){
-    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:eco,noiseSuppression:eco,autoGainControl:false}}).then(function(st){
-      var an=ctx.createAnalyser(),o={};an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);
-      function suelta(){st.getTracks().forEach(function(t){t.stop()})}
-      return nivel(an,2500).then(function(a){o.silencio=a;
-        return Promise.all([nivel(an,4000),new Promise(function(ok){di("Esta es mi voz, Marisa. Estoy comprobando si el micrófono me oye hablar.",null,ok)})])
-      }).then(function(p){o.hablando=p[0];suelta();return o},function(e){suelta();throw e});
+  /* ---------- Test B: the microphone stays open all the time; WE decide when a phrase starts and ends, by volume.
+     No words here: it only proves that plan B (record -> transcribe on the server) can work on this iPhone, before paying for anything.
+     The last phrase is kept in memory only, to listen to it; nothing is sent. ---------- */
+  var grabada=null,sonando=null;
+  function ponB(t,c){$("estadoB").textContent=t;$("estadoB").className="estado "+(c||"")}
+  function cuentaB(b){
+    apunta("B · ruidos o frases oídos",b.turnos+" (de ellos, "+b.ecos+" tan pronto que puede ser su propio eco)");
+    apunta("B · micro a cero (sordo)",b.ceros+(b.reabre?", reabierto "+b.reabre+" veces":""));
+    apunta("B · volumen","silencio "+(b.suelo===null?"sin medir":Math.round(b.suelo)+" dB")+", frase más alta "+(b.pico>-200?Math.round(b.pico)+" dB":"ninguna"));
+    apunta("B · con la voz de él, el micro sube a",b.eco>-200?Math.round(b.eco)+" dB":"sin medir");
+    apunta("B · grabación",b.tipo+(b.bytes.length?", "+b.bytes.slice(-12).join("/")+" KB":""));
+    apunta("B · segundos por frase",b.segundos.slice(-12).join(", ")||"—");
+    $("rB").textContent="Turnos: "+b.turnos+" · micro a cero: "+b.ceros;
+  }
+  function paraB(txt){
+    var b=B;if(!b)return;B=null;clearInterval(b.reloj);
+    if(b.gr&&b.gr.state!=="inactive"){b.gr.ondataavailable=b.gr.onstop=null;try{b.gr.stop()}catch(x){}}
+    if(b.st)b.st.getTracks().forEach(function(t){t.stop()});
+    if(b.ctx.state!=="closed")b.ctx.close();speechSynthesis.cancel();sesionAudio("auto");
+    if(b.luz)b.luz.release().catch(function(){});
+    $("bEmpezarB").disabled=false;$("bPararB").disabled=true;ponB(txt||"En reposo");cuentaB(b);
+  }
+  function abreB(b){
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+      if(B!==b){st.getTracks().forEach(function(t){t.stop()});return}
+      if(b.st)b.st.getTracks().forEach(function(t){t.stop()});
+      if(b.fuente)b.fuente.disconnect();
+      b.st=st;b.an=b.ctx.createAnalyser();b.an.fftSize=2048;b.fuente=b.ctx.createMediaStreamSource(st);b.fuente.connect(b.an);
+      /* silent path to the speaker: a meter that leads nowhere may never be fed, and it would read zero for ever */
+      var mudo=b.ctx.createGain();mudo.gain.value=0;b.an.connect(mudo);mudo.connect(b.ctx.destination);
     });
   }
-  $("bEco").onclick=function(){
-    if(activa)return;
-    if(!navigator.mediaDevices||!window.AudioContext){$("rEco").textContent="Aquí no se puede medir.";return}
-    var ctx=new AudioContext(),b=$("bEco");ctx.resume();b.disabled=true;midiendo=true;$("rEco").textContent="Midiendo… silencio, por favor.";
-    mide(true,ctx).then(function(a){return mide(false,ctx).then(function(z){
-      var f=function(x){return "silencio "+x.silencio+" dB, con la voz "+x.hablando+" dB (sube "+(x.hablando-x.silencio)+")"};
-      apunta("Micro con anti-eco",f(a));apunta("Micro sin anti-eco",f(z));$("rEco").textContent="Con anti-eco: "+f(a)+"\nSin anti-eco: "+f(z)})})
-      .catch(function(e){apunta("Micro abierto","fallo "+e.name);$("rEco").textContent="No se ha podido: "+e.name})
-      .then(function(){ctx.close();b.disabled=false;midiendo=false});
+  function escuchaB(b){
+    if(B!==b)return;
+    if(b.ctx.state!=="running")b.ctx.resume();   /* the iPhone may pause it while the voice speaks */
+    b.trozos=[];b.modo="espera";b.sobre=0;b.ini=0;b.ult=0;b.cero=0;b.abre=performance.now();
+    if(window.MediaRecorder){
+      try{b.gr=new MediaRecorder(b.st);b.gr.ondataavailable=function(e){if(e.data.size)b.trozos.push(e.data)};b.gr.start();b.tipo=b.gr.mimeType||"formato sin nombre"}
+      catch(x){b.gr=null;b.tipo="fallo "+x.name}
+    }else b.tipo="este iPhone no graba";
+    ponB("🟢 Te escucho","oye");
+  }
+  function finFraseB(b){
+    var dura=(b.ult-b.ini)/1000,gr=b.gr,trozos=b.trozos;b.modo="habla";b.turnos++;b.segundos.push(dura.toFixed(1));
+    function sigue(){
+      if(B!==b)return;
+      ponB("🟣 Alfred habla","habla");
+      di("Te he oído, Marisa, durante "+Math.max(1,Math.round(dura))+" segundos. Dime otra cosa.",null,function(){if(B!==b)return;cuentaB(b);b.modo="pausa";setTimeout(function(){escuchaB(b)},400)});
+    }
+    if(gr&&gr.state!=="inactive"){
+      var hecho=false,una=function(){if(hecho)return;hecho=true;if(trozos.length){var ti=gr.mimeType||trozos[0].type||"",bl=new Blob(trozos,{type:ti});b.tipo=ti||b.tipo;b.bytes.push(Math.round(bl.size/1024));if(grabada)URL.revokeObjectURL(grabada);grabada=URL.createObjectURL(bl);$("bUltima").disabled=false}sigue()};
+      gr.onstop=una;setTimeout(una,1500);gr.stop();
+    }else sigue();
+  }
+  function miraB(b){
+    if(B!==b||!b.an)return;
+    var d=b.d,q=0,i,ya=performance.now();b.an.getFloatTimeDomainData(d);for(i=0;i<d.length;i++)q+=d[i]*d[i];
+    var db=20*Math.log10(Math.sqrt(q/d.length)+1e-7);
+    if(b.modo==="habla"){if(db>b.eco)b.eco=db;return}
+    if(b.modo!=="espera"&&b.modo!=="frase")return;
+    if(db<-130){   /* digital zero = the iPhone gives nothing: deaf, and here we can SEE it */
+      if(!b.cero)b.cero=ya;
+      if(ya-b.cero>3000){b.ceros++;b.modo="pausa";b.reabre++;cuentaB(b);ponB("El micro se ha quedado sordo. Lo vuelvo a abrir…","mal");
+        if(b.reabre>6){paraB("Parada: el micro se queda sordo una y otra vez.");return}
+        if(b.gr){b.gr.ondataavailable=b.gr.onstop=null;if(b.gr.state!=="inactive"){try{b.gr.stop()}catch(x){}}}
+        b.ctx.resume();abreB(b).then(function(){escuchaB(b)},function(e){paraB("No se ha podido reabrir el micro: "+e.name)})}
+      return}
+    b.cero=0;
+    if(b.suelo===null||(ya-b.abre<1500&&!b.medido)){b.suelo=b.suelo===null?db:b.suelo*.8+db*.2;return}
+    b.medido=true;
+    if(b.modo==="espera"){
+      if(db<b.suelo+10)b.suelo=b.suelo*.97+db*.03;   /* the room changes: follow it slowly */
+      b.sobre=db>b.suelo+12?b.sobre+1:0;
+      if(b.sobre>=3){b.modo="frase";b.ini=b.ult=ya;if(b.turnos&&ya-b.abre<900)b.ecos++}   /* too soon to be her: probably his own voice coming back */
+      return}
+    if(db>b.pico)b.pico=db;
+    if(db>b.suelo+8)b.ult=ya;
+    if(ya-b.ult>1200||ya-b.ini>30000){if(b.ult-b.ini<250){b.modo="espera";b.sobre=0;return}finFraseB(b)}
+  }
+  $("bEmpezarB").onclick=function(){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(B)return;
+    if(activa){ponB("Para primero la conversación A.");return}
+    if(sonando)sonando.pause();
+    if(!navigator.mediaDevices||!AC||!hayVoz){ponB("Aquí no se puede hacer esta prueba.","mal");return}
+    var b=B={ctx:new AC(),d:new Float32Array(2048),st:null,an:null,modo:"pausa",suelo:null,medido:false,pico:-999,eco:-999,turnos:0,ecos:0,ceros:0,reabre:0,bytes:[],segundos:[],tipo:"—"};
+    b.ctx.resume();$("bEmpezarB").disabled=true;$("bPararB").disabled=false;ponB("Abriendo el micro…");
+    if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){if(B===b)b.luz=w;else w.release()},function(){});
+    di(" ");   /* inside the tap: lets the voice speak later without another tap */
+    abreB(b).then(function(){if(B!==b)return;b.reloj=setInterval(function(){miraB(b)},50);escuchaB(b)},function(e){paraB("El iPhone no deja usar el micrófono ("+e.name+").")});
   };
+  $("bPararB").onclick=function(){paraB("Parada a mano.")};
+  $("bUltima").onclick=function(){if(B||activa||!grabada)return;if(sonando)sonando.pause();sonando=new Audio(grabada);sonando.play().catch(function(e){apunta("B · oír la grabación","fallo "+e.name)})};
+  document.addEventListener("visibilitychange",function(){if(document.hidden&&B)paraB("Parada: has salido de la app.")});
 
   /* ---------- Notices ---------- */
   $("bPermiso").onclick=function(){
