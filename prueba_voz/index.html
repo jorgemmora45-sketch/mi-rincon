@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prueba voz">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Prueba de conversación</title>
+<style>
+  body{margin:0;font:19px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;background:#f8efdf;color:#33281f;padding:14px 14px 60px}
+  h1{font-size:26px;margin:6px 0 4px}
+  .caja{background:#fff;border-radius:18px;padding:14px 16px;margin:14px 0;box-shadow:0 6px 16px -8px rgba(70,45,15,.35)}
+  .caja h2{font-size:21px;margin:0 0 8px}
+  button{font:600 19px -apple-system,"Segoe UI",sans-serif;border:0;border-radius:14px;padding:13px 16px;margin:6px 6px 0 0;cursor:pointer;color:#fff;background:#1f7a93}
+  button.teja{background:#a8472a}button.salvia{background:#3f7a5a}button.gris{background:#6f6358}
+  button:disabled{opacity:.45}
+  .grande{width:100%;font-size:23px;padding:18px}
+  .res{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f3ece0;font-size:17px;min-height:24px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .pista{font-size:15px;color:#5f5146}
+  .estado{font-size:24px;font-weight:700;text-align:center;padding:12px;border-radius:14px;background:#f3ece0;margin-top:10px}
+  .estado.oye{background:#d5ecdd}.estado.habla{background:#e4dbf3}.estado.mal{background:#f6d6cb}
+  select{font:17px -apple-system,sans-serif;padding:10px;border-radius:10px;max-width:100%}
+</style>
+</head>
+<body>
+<h1>Prueba de conversación</h1>
+<div class="pista">Página de PRUEBA: todavía no hay asistente detrás, solo repite lo que oye. Esta página no guarda ni envía lo que se dice; el reconocimiento de voz lo hace el propio iPhone (Apple puede procesarlo en sus servidores). Se prueba desde el ICONO de la pantalla de inicio.</div>
+
+<div class="caja"><h2>El iPhone</h2><div class="res" id="info">Mirando…</div></div>
+
+<div class="caja">
+  <h2>1. Elegir la voz</h2>
+  <select id="voces" aria-label="Voz"></select><br>
+  <button class="salvia" id="bVoz">🔊 Oír esta voz</button>
+  <button class="gris" id="bHombre">Es de hombre</button>
+  <button class="gris" id="bMujer">Es de mujer</button>
+  <div class="res" id="rVoz">Prueba cada voz de la lista y marca si es de hombre o de mujer.</div>
+</div>
+
+<div class="caja">
+  <h2>2. Conversación sin pulsar</h2>
+  <div class="pista">Pulsa UNA vez y no toques nada más. Habla cuando ponga «Te escucho». Haz al menos 10 turnos. Deja también 20 segundos callado y sigue. Para terminar, di «adiós».</div>
+  <button class="teja grande" id="bEmpezar">🎤 Empezar la conversación</button>
+  <button class="gris" id="bParar" disabled>Parar</button>
+  <div class="estado" id="estado" aria-live="polite">En reposo</div>
+  <div class="res" id="charla">—</div>
+  <div class="pista" style="margin-top:10px">Al acabar, ¿cómo se oía la voz?</div>
+  <button class="gris" data-vol="fuerte, por el altavoz">Fuerte</button><button class="gris" data-vol="floja">Floja</button><button class="gris" data-vol="por el auricular">Como en una llamada</button>
+</div>
+
+<div class="caja">
+  <h2>3. ¿El micrófono oye al propio asistente?</h2>
+  <div class="pista">Pulsa y quédate en silencio unos 15 segundos. Pedirá permiso para el micrófono. Solo mide el volumen; no graba nada.</div>
+  <button id="bEco">Medir</button>
+  <div class="res" id="rEco">—</div>
+</div>
+
+<div class="caja">
+  <h2>4. Avisos</h2>
+  <button id="bPermiso">🔔 Permitir avisos</button>
+  <button id="bAviso">Aviso ahora</button>
+  <div class="res" id="rAviso">—</div>
+  <div class="pista">Tras «Aviso ahora», desliza desde arriba para abrir el Centro de notificaciones y marca lo que veas. Antes mira: Ajustes → Notificaciones → «Prueba voz» (Permitir, Tiras y Sonidos activados), y No molestar o Concentración apagados.</div>
+  <button class="gris" data-av="salió en pantalla y sonó">Salió y sonó</button><button class="gris" data-av="salió en pantalla sin sonido">Salió sin sonido</button><button class="gris" data-av="solo en el Centro de notificaciones">Solo en el Centro</button><button class="gris" data-av="no apareció en ningún sitio">No apareció</button>
+  <div id="servidor" hidden>
+    <button class="salvia" id="bSus">Activar avisos del servidor</button>
+    <button class="salvia" id="bCerrada">Probar con la app cerrada (20 s)</button>
+  </div>
+  <div class="pista" id="sinServidor">El aviso de verdad, con la app cerrada, lo manda el servidor. Se podrá probar cuando exista la cuenta de Cloudflare.</div>
+</div>
+
+<div class="caja">
+  <h2>5. Resultados</h2>
+  <button id="bCopiar">📋 Copiar resultados</button>
+  <div class="pista">Solo lleva números y el modelo de voz; no lleva lo que se ha dicho.</div>
+  <div class="res" id="rTodo">—</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* Cloudflare Worker address (prueba_iphone\worker_prueba_push.js). Empty = server notices hidden. No keys here, ever. */
+  var SERVIDOR="";
+
+  var R={};
+  function $(i){return document.getElementById(i)}
+  function resumen(){var l=[];for(var k in R)l.push(k+": "+R[k]);$("rTodo").textContent=l.join("\n")||"—";return l.join("\n")}
+  function apunta(k,v){R[k]=v;resumen()}
+
+  /* ---------- The phone ---------- */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, hayVoz=("speechSynthesis" in window);
+  var m=navigator.userAgent.match(/OS (\d+)_(\d+)/), icono=(navigator.standalone===true)||matchMedia("(display-mode: standalone)").matches;
+  apunta("iOS",m?m[1]+"."+m[2]:"no es iPhone");
+  apunta("Abierta desde",icono?"ICONO":"navegador (hay que repetir desde el icono)");
+  apunta("Reconoce voz",SR?"sí":"NO");
+  apunta("Habla",hayVoz?"sí":"NO");
+  apunta("audioSession",navigator.audioSession?"sí":"no");
+  $("info").textContent="iOS "+R["iOS"]+"\nAbierta desde: "+R["Abierta desde"]+"\nReconoce voz: "+R["Reconoce voz"]+" · Habla: "+R["Habla"];
+  var reg=null;
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(function(r){reg=r},function(e){apunta("Service worker","fallo "+e.name)});
+
+  /* ---------- Voices ---------- */
+  var voces=[],marcas={};
+  function cargaVoces(){
+    if(!hayVoz)return;
+    var antes=$("voces").value;
+    voces=speechSynthesis.getVoices().filter(function(v){return /^es/i.test(v.lang)});
+    voces.sort(function(a,b){return (/ES$/i.test(b.lang)?1:0)-(/ES$/i.test(a.lang)?1:0)});
+    $("voces").innerHTML="";
+    voces.forEach(function(v,i){var o=document.createElement("option");o.value=i;o.textContent=v.name+" ("+v.lang+")";$("voces").appendChild(o)});
+    if(antes&&voces[+antes])$("voces").value=antes;
+    apunta("Voces",voces.map(function(v){return v.name+" "+v.lang+(marcas[v.voiceURI]?" = "+marcas[v.voiceURI]:"")}).join("; ")||"ninguna en español");
+  }
+  cargaVoces(); if(hayVoz)speechSynthesis.onvoiceschanged=cargaVoces;
+  function voz(){return voces[+$("voces").value]||null}
+  function marca(s){var v=voz();if(!v)return;marcas[v.voiceURI]=s;$("rVoz").textContent=v.name+": voz de "+s+".";cargaVoces()}
+  $("bHombre").onclick=function(){marca("hombre")}; $("bMujer").onclick=function(){marca("mujer")};
+
+  /* Speak. iOS sometimes never fires onend, so there is a time limit. alEmpezar/alAcabar run at most once. */
+  var viva=null;
+  function di(texto,alEmpezar,alAcabar){
+    if(!hayVoz){alAcabar&&alAcabar("sin voz");return}
+    var u=new SpeechSynthesisUtterance(texto),hecho=false,emp=false,v=voz();
+    viva=u;   /* keep a reference: otherwise it can be garbage-collected and onend is lost */
+    u.lang="es-ES";u.rate=0.98;if(v)u.voice=v;
+    function fin(motivo){if(hecho)return;hecho=true;clearTimeout(t);alAcabar&&alAcabar(motivo)}
+    var t=setTimeout(function(){if(viva!==u){fin("vieja");return}   /* a newer phrase is speaking: do not cut it */
+      apunta("Voz sin aviso de final",(R["Voz sin aviso de final"]||0)+1);speechSynthesis.cancel();fin("tiempo")},4000+texto.length*130);
+    u.onstart=function(){if(!emp&&!hecho){emp=true;alEmpezar&&alEmpezar()}};
+    u.onend=function(){fin("ok")};
+    u.onerror=function(e){if(!hecho)apunta("Error al hablar",e.error);fin("error")};
+    speechSynthesis.speak(u);
+  }
+  $("bVoz").onclick=function(){if(activa)return;speechSynthesis.cancel();di("Hola, Marisa. Soy Alfred. ¿Qué puedo hacer por ti hoy?")};
+
+  /* ---------- Conversation: listen -> answer aloud -> listen again, with no taps ---------- */
+  var activa=false,midiendo=false,sesion=0,vuelta=0,rec=null,   /* sesion: one number per «Empezar»; late callbacks of an old one do nothing */
+relojes=[],pantalla=null;
+  var C;   /* counters: numbers only, never what was said */
+  function pon(t,c){$("estado").textContent=t;$("estado").className="estado "+(c||"")}
+  function linea(q,t){var d=$("charla");d.textContent=(d.textContent==="—"?"":d.textContent+"\n")+q+": "+t}
+  function cada(ms,f){var i=setTimeout(f,ms);relojes.push(i);return i}
+  function limpia(){relojes.forEach(clearTimeout);relojes=[]}
+  function cuenta(){
+    var l=C.lat.slice().sort(function(a,b){return a-b});
+    apunta("Turnos completos",C.turnos);
+    apunta("Escuchas abiertas sin pulsar",C.escuchas);
+    apunta("Escuchas sin nadie hablando",C.silencios);
+    apunta("Veces SORDO (sin ninguna señal)",C.sordo);
+    apunta("Escuchas cerradas al instante",C.instante);
+    apunta("Errores al escuchar",C.err.length?C.err.join(", "):"ninguno");
+    apunta("Frases cerradas por nosotros (sin final de Apple)",C.sinFinal);
+    if(l.length)apunta("Espera hasta la respuesta","mediana "+l[l.length>>1]+" ms, peor "+l[l.length-1]+" ms (sin asistente detrás)");
+  }
+  function escucha(){
+    if(!activa)return;
+    var mio=++vuelta,texto="",ultimo=0,senal=false,cerrado=false,callado=null,r,t0=performance.now();
+    limpia();C.escuchas++;
+    if(rec){try{rec.abort()}catch(x){}rec=null}   /* never two recognisers alive */
+    function acaba(motivo){
+      if(cerrado||mio!==vuelta||!activa)return;
+      cerrado=true;limpia();cuenta();
+      if(motivo!=="fin"){try{r&&r.abort()}catch(x){}}   /* closed by a timer or an error: make sure it is really off */
+      if(motivo==="fin"&&!texto&&performance.now()-t0<1000)motivo="instante";
+      if(texto.trim()){contesta(texto.trim(),ultimo);return}
+      if(motivo==="sordo"){C.sordo++;C.seguidos++}
+      else if(motivo==="instante"){C.instante++;C.seguidos++}
+      else if(motivo==="error")C.seguidos++;
+      else{C.silencios++;C.seguidos=0}
+      cuenta();
+      if(C.seguidos>=6){para("Se ha parado sola: 6 escuchas seguidas han fallado.");return}
+      cada(C.seguidos?700*C.seguidos:250,escucha);
+    }
+    function cierra(){   /* she stopped talking: ask for the end, but do not wait for ever */
+      if(cerrado)return;
+      try{r.stop()}catch(x){}
+      cada(1200,function(){if(!cerrado){C.sinFinal++;acaba("sin final")}});
+    }
+    try{
+      r=rec=new SR();r.lang="es-ES";r.continuous=false;r.interimResults=true;
+      r.onstart=r.onaudiostart=r.onspeechstart=function(){senal=true;if(mio===vuelta&&activa&&!cerrado)pon("🟢 Te escucho","oye")};
+      r.onresult=function(e){
+        if(mio!==vuelta||cerrado)return;
+        senal=true;var t="",fin=false;
+        for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;fin=e.results[i].isFinal}
+        texto=t;ultimo=performance.now();clearTimeout(callado);
+        if(fin){try{r.stop()}catch(x){}acabaPronto()}else callado=cada(1500,cierra);
+      };
+      r.onerror=function(e){
+        if(mio!==vuelta||cerrado)return;
+        senal=true;
+        if(e.error==="no-speech"||e.error==="aborted")return;   /* onend follows */
+        if(C.err.length<20)C.err.push(e.error);
+        if(e.error==="not-allowed"||e.error==="service-not-allowed"){cuenta();para("El iPhone no deja usar el micrófono ("+e.error+").");return}
+        acaba("error");
+      };
+      r.onend=function(){acaba("fin")};
+      r.start();
+    }catch(x){if(C.err.length<20)C.err.push(x.name);acaba("error");return}
+    function acabaPronto(){cada(1200,function(){acaba("final")})}   /* onend normally arrives first */
+    cada(5000,function(){if(!senal){try{r.abort()}catch(x){}acaba("sordo")}});
+    cada(30000,function(){if(!texto){try{r.abort()}catch(x){}acaba("largo")}});
+  }
+  function contesta(t,desde){
+    var s=sesion;C.turnos++;C.seguidos=0;linea("Tú",t);
+    var adios=/\badi[oó]s\b/i.test(t.normalize("NFC"))||/adiós/i.test(t),h=new Date(),resp;
+    if(adios)resp="Adiós, Marisa. Hasta luego.";
+    else if(/qu[eé] hora/i.test(t))resp="Son las "+h.getHours()+(h.getMinutes()?" y "+h.getMinutes():" en punto")+", Marisa.";
+    else resp="Te he oído, Marisa. Has dicho: "+t+". Dime otra cosa.";
+    pon("Pensando…");
+    di(resp,function(){if(s!==sesion||!activa)return;C.lat.push(Math.round(performance.now()-desde));pon("🟣 Alfred habla","habla");linea("Alfred",resp);cuenta()},
+      function(){if(s!==sesion||!activa)return;cuenta();if(adios){para("Conversación terminada.");return}cada(250,escucha)});
+  }
+  function para(txt){
+    activa=false;sesion++;vuelta++;limpia();
+    try{rec&&rec.abort()}catch(x){}
+    if(hayVoz)speechSynthesis.cancel();
+    if(pantalla){pantalla.release().catch(function(){});pantalla=null}
+    $("bEmpezar").disabled=false;$("bParar").disabled=true;pon(txt||"En reposo");resumen();
+  }
+  $("bEmpezar").onclick=function(){
+    if(!SR||!hayVoz){pon("Este iPhone no puede hacer esta prueba aquí.","mal");return}
+    if(midiendo){pon("Espera a que termine la medición.");return}
+    C={turnos:0,escuchas:0,silencios:0,sordo:0,instante:0,seguidos:0,sinFinal:0,err:[],lat:[]};
+    var s=++sesion;activa=true;$("charla").textContent="—";$("bEmpezar").disabled=true;$("bParar").disabled=false;
+    if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){if(activa)pantalla=w;else w.release()},function(){});
+    if(speechSynthesis.speaking)speechSynthesis.cancel();
+    pon("🟣 Alfred habla","habla");
+    di("Hola, Marisa. Soy Alfred. Esto es una prueba: solo repito lo que oigo. Dime algo.",null,function(){if(s===sesion&&activa)cada(250,escucha)});
+  };
+  $("bParar").onclick=function(){para("Parada a mano.")};
+  document.addEventListener("visibilitychange",function(){if(document.hidden&&activa){apunta("Salió de la app a mitad","sí");para("Parada: has salido de la app.")}});
+  [].forEach.call(document.querySelectorAll("[data-vol]"),function(b){b.onclick=function(){apunta("Volumen de la voz",b.getAttribute("data-vol"));pon("Apuntado: "+b.getAttribute("data-vol"))}});
+
+  /* ---------- Does the microphone hear the assistant? Level only, nothing is recorded ---------- */
+  function nivel(an,ms){return new Promise(function(ok){
+    var d=new Float32Array(an.fftSize),s=0,n=0,t0=performance.now();
+    (function mira(){an.getFloatTimeDomainData(d);var q=0;for(var i=0;i<d.length;i++)q+=d[i]*d[i];s+=q/d.length;n++;
+      if(performance.now()-t0<ms)setTimeout(mira,50);else ok(Math.round(20*Math.log10(Math.sqrt(s/n)+1e-7)))})()})}
+  function mide(eco,ctx){
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:eco,noiseSuppression:eco,autoGainControl:false}}).then(function(st){
+      var an=ctx.createAnalyser(),o={};an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);
+      function suelta(){st.getTracks().forEach(function(t){t.stop()})}
+      return nivel(an,2500).then(function(a){o.silencio=a;
+        return Promise.all([nivel(an,4000),new Promise(function(ok){di("Esta es mi voz, Marisa. Estoy comprobando si el micrófono me oye hablar.",null,ok)})])
+      }).then(function(p){o.hablando=p[0];suelta();return o},function(e){suelta();throw e});
+    });
+  }
+  $("bEco").onclick=function(){
+    if(activa)return;
+    if(!navigator.mediaDevices||!window.AudioContext){$("rEco").textContent="Aquí no se puede medir.";return}
+    var ctx=new AudioContext(),b=$("bEco");ctx.resume();b.disabled=true;midiendo=true;$("rEco").textContent="Midiendo… silencio, por favor.";
+    mide(true,ctx).then(function(a){return mide(false,ctx).then(function(z){
+      var f=function(x){return "silencio "+x.silencio+" dB, con la voz "+x.hablando+" dB (sube "+(x.hablando-x.silencio)+")"};
+      apunta("Micro con anti-eco",f(a));apunta("Micro sin anti-eco",f(z));$("rEco").textContent="Con anti-eco: "+f(a)+"\nSin anti-eco: "+f(z)})})
+      .catch(function(e){apunta("Micro abierto","fallo "+e.name);$("rEco").textContent="No se ha podido: "+e.name})
+      .then(function(){ctx.close();b.disabled=false;midiendo=false});
+  };
+
+  /* ---------- Notices ---------- */
+  $("bPermiso").onclick=function(){
+    if(!("Notification" in window)){$("rAviso").textContent="Aquí no hay avisos: abre la app desde el icono.";apunta("Permiso de avisos","no existe");return}
+    Notification.requestPermission().then(function(p){apunta("Permiso de avisos",p);$("rAviso").textContent=p==="granted"?"Avisos permitidos.":"Permiso: "+p});
+  };
+  $("bAviso").onclick=function(){
+    if(!("Notification" in window)||Notification.permission!=="granted"){$("rAviso").textContent="Primero «Permitir avisos».";return}
+    if(!reg){$("rAviso").textContent="Aún no está listo. Espera unos segundos y repite.";return}
+    reg.showNotification("Alfred",{body:"Marisa, este es un aviso de prueba.",tag:"prueba-"+Date.now(),silent:false}).then(function(){
+      $("rAviso").textContent="Enviado. Mira la pantalla y el Centro de notificaciones.";
+      return reg.getNotifications().then(function(l){apunta("Avisos que el iPhone dice tener",l.length)});
+    }).catch(function(e){apunta("Aviso","fallo "+e.name);$("rAviso").textContent="Fallo: "+e.name});
+  };
+  [].forEach.call(document.querySelectorAll("[data-av]"),function(b){b.onclick=function(){apunta("Aviso con la app abierta",b.getAttribute("data-av"));$("rAviso").textContent="Apuntado: "+b.getAttribute("data-av")}});
+  if(SERVIDOR){
+    $("servidor").hidden=false;$("sinServidor").hidden=true;
+    var falla=function(e){$("rAviso").textContent="Fallo: "+(e.message||e.name);apunta("Aviso del servidor","fallo "+e.name)};
+    var pide=function(ruta,cuerpo){return fetch(SERVIDOR+ruta,cuerpo===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(cuerpo)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})};
+    $("bSus").onclick=function(){
+      if(!reg||!reg.pushManager){$("rAviso").textContent="Abre la app desde el icono.";return}
+      pide("/vapid").then(function(j){
+        var s=j.clave.replace(/-/g,"+").replace(/_/g,"/"),b=atob(s+"===".slice((s.length+3)%4)),k=Uint8Array.from(b,function(c){return c.charCodeAt(0)});
+        return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})})
+      .then(function(sub){return pide("/suscribir",sub.toJSON())})
+      .then(function(){$("rAviso").textContent="Avisos del servidor activados.";apunta("Aviso del servidor","activado")}).catch(falla);
+    };
+    $("bCerrada").onclick=function(){pide("/probar",{segundos:20}).then(function(){$("rAviso").textContent="Cierra la app AHORA y espera 20 segundos."}).catch(falla)};
+  }
+
+  $("bCopiar").onclick=function(){
+    var t="PRUEBA DE VOZ "+new Date().toLocaleString("es-ES")+"\n"+resumen();
+    var ya=function(){$("rTodo").textContent=t+"\n\n(copiado)"},no=function(){$("rTodo").textContent=t+"\n\n(no se ha podido copiar: haz una captura)"};
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(ya,no);else no();
+  };
+})();
+</script>
+</body>
+</html>

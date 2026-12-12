@@ -1,0 +1,11 @@
+{
+  "id": "./",
+  "name": "Prueba voz",
+  "short_name": "Prueba voz",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8efdf",
+  "theme_color": "#1f7a93",
+  "lang": "es"
+}
