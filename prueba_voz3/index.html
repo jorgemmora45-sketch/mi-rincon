@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prueba voz 3">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Prueba de voz 3</title>
+<style>
+  body{margin:0;font:19px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;background:#f8efdf;color:#33281f;padding:max(14px,env(safe-area-inset-top)) 14px 60px}
+  h1{font-size:26px;margin:6px 0 4px}
+  .caja{background:#fff;border-radius:18px;padding:14px 16px;margin:14px 0;box-shadow:0 6px 16px -8px rgba(70,45,15,.35)}
+  .caja h2{font-size:21px;margin:0 0 8px}
+  button{font:600 19px -apple-system,"Segoe UI",sans-serif;border:0;border-radius:14px;padding:13px 16px;margin:6px 6px 0 0;cursor:pointer;color:#fff;background:#1f7a93}
+  button.teja{background:#a8472a;width:100%;font-size:21px;padding:17px}button.salvia{background:#3f7a5a}button.gris{background:#6f6358}
+  button:disabled{opacity:.45}
+  .res{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f3ece0;font-size:17px;min-height:24px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .pista{font-size:15px;color:#5f5146;white-space:pre-line}
+  .estado{font-size:24px;font-weight:700;text-align:center;padding:12px;border-radius:14px;background:#f3ece0;margin-top:10px}
+  .estado.oye{background:#d5ecdd}.estado.habla{background:#e4dbf3}.estado.mal{background:#f6d6cb}
+</style>
+</head>
+<body>
+<h1>Prueba de voz · versión 3</h1>
+<div class="pista">Página de PRUEBA, sin asistente detrás y sin cuentas. Aquí no importa lo que digas: se mira si la respuesta suena sola, fuerte y por el altavoz, 10 veces seguidas, sin tocar nada. No se guarda ni se envía lo que dices. Ábrela desde el ICONO de la pantalla de inicio (en Safari: Compartir, «Añadir a pantalla de inicio»).
+
+Antes de empezar: quita el modo silencio del lateral, sube el volumen, y en Ajustes, Pantalla y brillo, pon el bloqueo automático en «Nunca» hasta terminar.</div>
+
+<div class="caja"><h2>El iPhone</h2><div class="res" id="info">Mirando…</div></div>
+
+<div class="caja">
+  <h2>1. Así debería sonar</h2>
+  <div class="pista">Con el micrófono cerrado. Óyelo ahora para compararlo después.</div>
+  <button class="salvia" id="bRef">🔊 Oír la respuesta</button>
+  <div class="res" id="rRef">Todavía sin oír.</div>
+</div>
+
+<div class="caja">
+  <h2>2. Diez turnos seguidos</h2>
+  <div class="pista">Son tres formas de hacer sonar la respuesta, para ver cuál va mejor. Pulsa UNA vez la prueba 1. Quédate en silencio 2 segundos, di una frase cuando ponga «Te escucho» y calla. Sonará la respuesta y volverá a escucharte. Se para sola a los 10 turnos, en unos 2 minutos. Después marca cómo sonó y haz lo mismo con la 2 y la 3.</div>
+  <button class="teja" data-camino="1">▶ Prueba 1</button>
+  <button class="teja" data-camino="2">▶ Prueba 2</button>
+  <button class="teja" data-camino="3">▶ Prueba 3</button>
+  <button class="gris" id="bParar" disabled>Parar</button>
+  <div class="estado" id="estado" aria-live="polite">En reposo</div>
+  <div class="pista" style="margin-top:10px">¿Cómo sonaron las respuestas de la última prueba?</div>
+  <button class="gris" data-como="fuerte, por el altavoz">Fuerte, por el altavoz</button><button class="gris" data-como="flojas">Flojas</button><button class="gris" data-como="por el auricular, como en una llamada">Como en una llamada</button><button class="gris" data-como="alguna no sonó">Alguna no sonó</button><button class="gris" data-como="ninguna sonó">Ninguna sonó</button>
+</div>
+
+<div class="caja">
+  <h2>3. Resultados</h2>
+  <button id="bCopiar">📋 Copiar resultados</button>
+  <div class="pista">Pégalos en un mensaje para Claude. Solo llevan números, no lo que se ha dicho.</div>
+  <div class="res" id="rTodo">—</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* Voice test 3a (13-Dec). Question: between two recordings, does an audio that arrives late (as from a server) play by itself, loud and through the speaker?
+     Way 1 = <audio> element, microphone always open. Way 2 = Web Audio, microphone always open. Way 3 = <audio>, microphone CLOSED while it plays and reopened without a tap.
+     Nothing is sent. The only request is an optional file of this same folder: respuesta.mp3 (if it is missing, a melody made here is used). */
+  var TURNOS=10, RETRASO=1200, R={}, S=null, usado="", ultimo=0;
+  function $(i){return document.getElementById(i)}
+  function resumen(){var l=[];for(var k in R)l.push(k+": "+R[k]);$("rTodo").textContent=l.join("\n")||"—";return l.join("\n")}
+  function apunta(k,v){R[k]=v;resumen()}
+  function pon(t,c){$("estado").textContent=t;$("estado").className="estado "+(c||"")}
+  var m=navigator.userAgent.match(/OS (\d+)_(\d+)/), icono=(navigator.standalone===true)||matchMedia("(display-mode: standalone)").matches;
+  apunta("iOS",m?m[1]+"."+m[2]:"no es iPhone");
+  apunta("Abierta desde",icono?"ICONO":"navegador (hay que repetir desde el icono)");
+  $("info").textContent="iOS "+R["iOS"]+"\nAbierta desde: "+R["Abierta desde"];
+
+  /* ---------- The fixed answer ---------- */
+  function wav(seg,fn){   /* 16-bit mono WAV, 24 kHz */
+    var f=24000,n=Math.round(f*seg),b=new ArrayBuffer(44+n*2),v=new DataView(b),i;
+    function t(p,s){for(var k=0;k<s.length;k++)v.setUint8(p+k,s.charCodeAt(k))}
+    t(0,"RIFF");v.setUint32(4,36+n*2,true);t(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,f,true);v.setUint32(28,f*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);t(36,"data");v.setUint32(40,n*2,true);
+    for(i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,fn(i/f)))*32000,true);
+    return b;
+  }
+  var NOTAS=[262,330,392,523,392,523];   /* 6 notes of half a second, with overtones in the range of a voice */
+  var datos=wav(3,function(t){var k=Math.min(5,Math.floor(t/.5)),u=t-k*.5,h=NOTAS[k]*6.28318,e=Math.min(1,u/.02)*Math.min(1,(.5-u)/.06);
+    return e*.8*(.5*Math.sin(h*t)+.28*Math.sin(2*h*t)+.16*Math.sin(3*h*t)+.1*Math.sin(5*h*t))});
+  var tipo="audio/wav", url=URL.createObjectURL(new Blob([datos],{type:tipo})), nada=URL.createObjectURL(new Blob([wav(.1,function(){return 0})],{type:"audio/wav"}));
+  apunta("Audio","melodía de la página, 3 s");
+  function listos(){botones(false);pon("En reposo")}
+  if(location.protocol==="file:")setTimeout(listos,0);else{botones(true);$("bParar").disabled=true;pon("Preparando el audio…");
+  var corta=window.AbortController?new AbortController():null,plazo=setTimeout(function(){if(corta)corta.abort();listos()},8000);
+  fetch("respuesta.mp3",corta?{signal:corta.signal}:{}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){
+    if(S||b.byteLength<1000||$("bRef").disabled===false)return;
+    datos=b;tipo="audio/mpeg";url=URL.createObjectURL(new Blob([b],{type:tipo}));apunta("Audio","respuesta.mp3, "+Math.round(b.byteLength/1024)+" KB")}).catch(function(){}).then(function(){clearTimeout(plazo);if(!S&&$("bRef").disabled)listos()})}
+  var au=new Audio();au.preload="auto";au.setAttribute("playsinline","");
+
+  /* Plays the answer once. listo(res): ok | no sonó (reason). It only says what the phone reports: a person has to say if it was heard. */
+  function porElemento(listo){
+    var t0=performance.now(),hecho=false,lat=0,reloj;
+    function fin(x){if(hecho)return;hecho=true;clearTimeout(reloj);au.onplaying=au.onended=au.onerror=null;listo(x,lat)}
+    au.onplaying=function(){if(!lat)lat=Math.round(performance.now()-t0)};
+    au.onended=function(){fin("ok")};au.onerror=function(){fin("error del audio")};
+    reloj=setTimeout(function(){var d=au.currentTime;au.pause();fin("cortada en el segundo "+d.toFixed(1))},30000);
+    au.src=url;var p=au.play();if(p)p.catch(function(e){fin("bloqueada ("+e.name+")")});
+    return function(){au.pause();fin("parada")};
+  }
+  function porWebAudio(s,listo){
+    var t0=performance.now(),hecho=false,f,reloj;
+    function fin(x){if(hecho)return;hecho=true;clearTimeout(reloj);if(f){f.onended=null;try{f.stop()}catch(e){}}listo(x,f?f.lat:0)}
+    reloj=setTimeout(function(){fin("sin final (audio "+s.ctx.state+")")},9000+(s.buf?s.buf.duration*1000:0));
+    s.ctx.resume().then(function(){
+      if(hecho)return;
+      f=s.ctx.createBufferSource();f.buffer=s.buf;f.connect(s.ctx.destination);f.onended=function(){fin("ok")};f.start();f.lat=Math.round(performance.now()-t0);
+    }).catch(function(e){fin("bloqueada ("+e.name+")")});
+    return function(){fin("parada")};
+  }
+  var callaRef=null;
+  $("bRef").onclick=function(){
+    if(S||callaRef)return;$("rRef").textContent="Sonando…";
+    callaRef=porElemento(function(x){callaRef=null;if(x==="parada"){$("rRef").textContent="Parada al empezar una prueba.";return}$("rRef").textContent=x==="ok"?"Ha terminado. Así debería sonar también en los turnos.":"No ha sonado: "+x;apunta("Referencia con el micro cerrado"+(usado?" (después de la prueba "+usado+")":" (antes de empezar)"),x)});
+  };
+
+  /* ---------- Microphone and turns ---------- */
+  function soltar(s){
+    if(s.gr&&s.gr.state!=="inactive"){s.gr.ondataavailable=s.gr.onstop=null;try{s.gr.stop()}catch(x){}}
+    s.gr=null;if(s.fuente){s.fuente.disconnect();s.fuente=null}
+    if(s.st){s.st.getTracks().forEach(function(t){t.stop()});s.st=null}
+    s.an=null;
+  }
+  function abre(s){
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+      if(S!==s){st.getTracks().forEach(function(t){t.stop()});return}
+      soltar(s);s.st=st;s.an=s.ctx.createAnalyser();s.an.fftSize=2048;s.fuente=s.ctx.createMediaStreamSource(st);s.fuente.connect(s.an);
+      var mudo=s.ctx.createGain();mudo.gain.value=0;s.an.connect(mudo);mudo.connect(s.ctx.destination);   /* a meter that leads nowhere may never be fed */
+    });
+  }
+  function cuenta(s){
+    var l=s.lat.slice().sort(function(a,b){return a-b}),ok=s.sal.filter(function(x){return x==="ok"}).length,n="Prueba "+s.camino+" · ";
+    apunta(n+"turnos",s.turnos+" de "+TURNOS);
+    apunta(n+"respuestas que el iPhone da por terminadas",ok+" de "+s.sal.length);
+    if(ok<s.sal.length)apunta(n+"fallos",s.sal.map(function(x,i){return x==="ok"?"":"turno "+(i+1)+" "+x}).filter(Boolean).join("; "));
+    apunta(n+(s.camino==="2"?"tarda en pedir el sonido (no comparar con 1 y 3)":"tarda en arrancar"),l.length?"mediana "+l[l.length>>1]+" ms, peor "+l[l.length-1]+" ms":"sin medir");
+    var dd=s.dur.slice().sort(function(a,b){return a-b});
+    apunta(n+"frases",(dd.length?"duración mediana "+(dd[dd.length>>1]/1000).toFixed(1)+" s":"ninguna")+"; empiezan demasiado pronto (posible eco): "+s.ecos);
+    apunta(n+"pantalla despierta",s.pantalla);
+    if(s.mudas)apunta(n+"veces que no te oía en 20 s",s.mudas);
+    if(s.suelo!==null&&s.suelo>-45)apunta(n+"ojo","había ruido al empezar; repite la prueba en silencio");
+    apunta(n+"micro a cero (sordo)",s.ceros+", reabierto "+s.reabre);
+    apunta(n+"volumen","silencio "+(s.suelo===null?"sin medir":Math.round(s.suelo)+" dB")+", frase más alta "+(s.pico>-200?Math.round(s.pico)+" dB":"ninguna")+(s.camino==="3"?"":", mientras suena "+(s.eco>-200?Math.round(s.eco)+" dB":"sin medir")));
+    apunta(n+"grabación",s.tipo+", "+(s.kb.join("/")||0)+" KB");
+  }
+  function para(txt,mal){
+    var s=S;if(!s)return;S=null;clearInterval(s.reloj);clearTimeout(s.espera);if(s.calla)s.calla();soltar(s);
+    if(s.ctx.state!=="closed")s.ctx.close();if(s.luz)s.luz.release().catch(function(){});
+    botones(false);pon(txt||"En reposo",mal?"mal":"");cuenta(s);
+  }
+  function botones(x){[].forEach.call(document.querySelectorAll("[data-camino]"),function(b){b.disabled=x});$("bRef").disabled=x;$("bParar").disabled=!x}
+  function escucha(s){
+    if(S!==s)return;
+    if(s.ctx.state!=="running")s.ctx.resume();
+    s.trozos=[];s.modo="espera";s.sobre=0;s.cero=0;s.avisa=false;s.abre=performance.now();
+    if(window.MediaRecorder){
+      try{var tr=s.trozos;s.gr=new MediaRecorder(s.st);s.gr.ondataavailable=function(e){if(e.data.size)tr.push(e.data)};s.gr.start();s.tipo=s.gr.mimeType||"formato sin nombre"}
+      catch(x){s.gr=null;s.tipo="fallo "+x.name}
+    }else s.tipo="este iPhone no graba";
+    pon("🟢 Te escucho ("+(s.turnos+1)+" de "+TURNOS+")","oye");
+  }
+  function finFrase(s){
+    var gr=s.gr,tr=s.trozos,hecho=false;s.modo="pausa";s.turnos++;pon("Pensando…");
+    function una(){
+      if(hecho||S!==s)return;hecho=true;
+      if(tr.length)s.kb.push(Math.round(new Blob(tr).size/1024));
+      if(s.camino==="3")soltar(s);
+      s.espera=setTimeout(function(){responde(s)},RETRASO);   /* as if it came from a server: far from any tap */
+    }
+    if(gr&&gr.state!=="inactive"){gr.onstop=una;setTimeout(una,1500);gr.stop()}else una();
+  }
+  function responde(s){
+    if(S!==s)return;
+    s.modo="habla";pon("🟣 Suena la respuesta","habla");
+    var listo=function(x,lat){
+      s.calla=null;if(S!==s)return;
+      s.sal.push(x);if(lat)s.lat.push(lat);s.modo="pausa";cuenta(s);
+      if(s.turnos>=TURNOS){para("Hecho: 10 turnos. Marca cómo sonó.");return}
+      s.espera=setTimeout(function(){
+        if(s.camino!=="3"){escucha(s);return}
+        pon("Abriendo el micro…");
+        s.espera=setTimeout(function(){if(S===s){apunta("Prueba 3 · micro sin tocar","no se abrió en 8 s");para("El iPhone no ha abierto el micro solo en 8 segundos. ¿Ha vuelto a pedir permiso?",true)}},8000);
+        abre(s).then(function(){if(S!==s)return;clearTimeout(s.espera);escucha(s)},function(e){if(S===s)para("No se ha podido reabrir el micro solo: "+e.name,true)});
+      },400);
+    };
+    s.calla=s.camino==="2"?porWebAudio(s,listo):porElemento(listo);
+  }
+  function mira(s){
+    if(S!==s||!s.an)return;
+    var d=s.d,q=0,i,ya=performance.now();s.an.getFloatTimeDomainData(d);for(i=0;i<d.length;i++)q+=d[i]*d[i];
+    var db=20*Math.log10(Math.sqrt(q/d.length)+1e-7);
+    if(s.modo==="habla"){if(db>s.eco)s.eco=db;return}
+    if(s.modo!=="espera"&&s.modo!=="frase")return;
+    if(db<-130){   /* digital zero = the iPhone gives nothing */
+      if(!s.cero)s.cero=ya;
+      if(ya-s.cero>3000){s.ceros++;s.reabre++;s.modo="pausa";cuenta(s);pon("El micro se ha quedado sordo. Lo vuelvo a abrir…","mal");
+        if(s.reabre>6){para("Parada: el micro se queda sordo una y otra vez.",true);return}
+        s.espera=setTimeout(function(){if(S===s)para("El iPhone no ha vuelto a abrir el micro en 8 segundos.",true)},8000);
+        s.ctx.resume();abre(s).then(function(){if(S!==s)return;clearTimeout(s.espera);escucha(s)},function(e){if(S===s)para("No se ha podido reabrir el micro: "+e.name,true)})}
+      return}
+    s.cero=0;
+    if(s.suelo===null||(ya-s.abre<1500&&!s.medido)){s.suelo=s.suelo===null?db:s.suelo*.8+db*.2;return}
+    s.medido=true;
+    if(s.modo==="espera"){
+      if(db<s.suelo+10)s.suelo=s.suelo*.97+db*.03;
+      s.sobre=db>s.suelo+12?s.sobre+1:0;
+      if(s.sobre>=3){s.modo="frase";s.ini=s.ult=ya}
+      else if(ya-s.abre>20000&&!s.avisa){s.avisa=true;s.mudas=(s.mudas||0)+1;pon("No te oigo. Habla un poco más cerca.","mal")}
+      return}
+    if(db>s.pico)s.pico=db;
+    if(db>s.suelo+8)s.ult=ya;
+    if(ya-s.ult>1200||ya-s.ini>30000){if(s.ult-s.ini<250){s.modo="espera";s.sobre=0;return}s.dur.push(s.ult-s.ini);if(s.turnos&&s.ini-s.abre<900)s.ecos++;finFrase(s)}
+  }
+  [].forEach.call(document.querySelectorAll("[data-camino]"),function(b){b.onclick=function(){
+    var AC=window.AudioContext||window.webkitAudioContext;if(S)return;
+    if(!navigator.mediaDevices||!AC){pon("Aquí no se puede hacer esta prueba.","mal");return}
+    if(callaRef)callaRef();
+    var c=b.getAttribute("data-camino"),s=S={camino:c,ctx:new AC(),d:new Float32Array(2048),modo:"pausa",suelo:null,medido:false,pico:-999,eco:-999,turnos:0,ceros:0,reabre:0,sal:[],lat:[],kb:[],dur:[],ecos:0,pantalla:"este iPhone no lo permite",tipo:"—"};
+    usado=c;Object.keys(R).forEach(function(k){if(k.indexOf("Prueba "+c+" ")===0)delete R[k]});   /* a repeated way starts clean */
+    botones(true);pon("Abriendo el micro…");
+    /* inside the tap: unlock both players with silence */
+    s.ctx.resume();au.src=nada;var p=au.play();if(p)p.catch(function(){});
+    if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){if(S===s){s.luz=w;s.pantalla="sí"}else w.release()},function(){s.pantalla="no"});
+    var copia=datos.slice(0);
+    new Promise(function(si,no){var q=s.ctx.decodeAudioData(copia,si,no);if(q&&q.catch)q.catch(no)}).then(function(x){s.buf=x;if(S===s)return abre(s)}).then(function(){
+      if(S!==s)return;s.reloj=setInterval(function(){mira(s)},50);escucha(s);
+    }).catch(function(e){if(S===s)para("No se ha podido empezar: "+((e&&e.name)||"error"),true)});
+  }});
+  $("bParar").onclick=function(){para("Parada a mano.")};
+  document.addEventListener("visibilitychange",function(){if(document.hidden&&S){apunta("Prueba "+S.camino+" · salió de la app a mitad","sí");para("Parada: has salido de la app.")}});
+  [].forEach.call(document.querySelectorAll("[data-como]"),function(b){b.onclick=function(){
+    if(S||!usado){pon(S?"Espera a que termine.":"Primero haz una prueba.");return}
+    apunta("Prueba "+usado+" · cómo sonó",b.getAttribute("data-como"));pon("Apuntado, prueba "+usado+": "+b.getAttribute("data-como"))}});
+  $("bCopiar").onclick=function(){
+    var t="PRUEBA DE VOZ 3 "+new Date().toLocaleString("es-ES")+"\n"+resumen();
+    var ya=function(){$("rTodo").textContent=t+"\n\n(copiado)"},no=function(){$("rTodo").textContent=t+"\n\n(no se ha podido copiar: haz una captura)"};
+    if(navigator.clipboard)navigator.clipboard.writeText(t).then(ya,no);else no();
+  };
+})();
+</script>
+</body>
+</html>
